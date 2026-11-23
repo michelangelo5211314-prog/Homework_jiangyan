@@ -103,7 +103,7 @@ Bodies.rectangle(width + wall / 2, height / 2, wall, height + wall * 2, { isStat
 designs.forEach((design, index) => {
 const scale = min(width / 700, height / 560, 1.2);
 const size = max(12, design.size * scale);
-const body = createShape(
+const body = createPhysicsShape(
     width * design.x,
     height * design.y,
     design.kind,
@@ -173,7 +173,7 @@ max(14, min(width, height) * 0.025),
 );
 }
 
-function createShape(x, y, kind, size, color, weight) {
+function createPhysicsShape(x, y, kind, size, color, weight) {
 const options = {
 density: 0.0008 * weight,
 friction: 0.45,
