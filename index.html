@@ -65,8 +65,8 @@
       #menuToggle:hover {
         background: rgba(0,0,0,0.9);
       }
-      #menuToggle.hidden {
-        left: -50px;
+      #menuToggle[aria-expanded="true"] {
+        left: 110px;
       }
       /* iframe 영역: 처음엔 전체 화면 */
       #stage {
@@ -90,8 +90,8 @@
     </style>
   </head>
   <body>
-    <button id="menuToggle">☰</button>
-    <div id="menu">
+    <button id="menuToggle" type="button" aria-controls="menu" aria-expanded="false" aria-label="展开导航菜单" title="展开导航菜单">☰</button>
+    <div id="menu" inert>
       <a onclick="loadHomework('Homework_template/Homework1')">Homework1</a>
       <a onclick="loadHomework('Homework_template/Homework2')">Homework2</a>
       <a onclick="loadHomework('Homework_template/Homework3')">Homework3</a>
@@ -115,18 +115,26 @@
       const menuToggle = document.getElementById('menuToggle');
       const stage = document.getElementById('stage');
 
+      function setMenuOpen(open) {
+        menu.classList.toggle('visible', open);
+        stage.classList.toggle('menu-open', open);
+        menu.inert = !open;
+        menuToggle.setAttribute('aria-expanded', String(open));
+        menuToggle.setAttribute('aria-label', open ? '收起导航菜单' : '展开导航菜单');
+        menuToggle.title = open ? '收起导航菜单' : '展开导航菜单';
+        menuToggle.textContent = open ? '×' : '☰';
+      }
+
       // 메뉴 토글 클릭
       menuToggle.addEventListener('click', function() {
-        menu.classList.toggle('visible');
-        stage.classList.toggle('menu-open');
+        setMenuOpen(!menu.classList.contains('visible'));
       });
 
       // 메뉴 항목 클릭 시 자동 닫기
       document.querySelectorAll('#menu a').forEach(link => {
         link.addEventListener('click', function() {
           setTimeout(() => {
-            menu.classList.remove('visible');
-            stage.classList.remove('menu-open');
+            setMenuOpen(false);
           }, 100);
         });
       });
