@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>期中考试3 · 沙滩心愿</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/p5@2/lib/p5.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <style>
+    @font-face{font-family:'Bratsy Script';src:url('assets/bratsy-script-demo.ttf') format('truetype');font-display:block}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden} body{touch-action:none;overscroll-behavior:none;font-family:'Bratsy Script',cursive;background:#efd08b} canvas{position:fixed;inset:0;display:block;touch-action:none;z-index:2}
+    #beach-illustration{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:0}
+    #water-vector{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:hidden}
+    #bubble-vector{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:hidden}
+    body.weather-rainy #beach-illustration,body.weather-rainy #water-vector,body.weather-rainy #bubble-vector,body.weather-rainy canvas{filter:saturate(.66) brightness(.96);transition:filter .8s ease}
+    #download-pdf{z-index:5;padding:4px 8px;border:0;border-radius:0;background:transparent;color:#60452d;font-family:'Bratsy Script',cursive;font-size:15px;font-weight:400;box-shadow:none;cursor:pointer}
+    #actions{position:fixed;z-index:5;top:18px;left:18px;display:flex;gap:9px}
+    .action-button{border:0;border-radius:0;padding:5px 8px;background:transparent;color:#594c3a;font-family:'Bratsy Script',cursive;font-size:16px;font-weight:400;letter-spacing:0;box-shadow:none;cursor:pointer}
+    .action-button:hover{color:#547d7a}
+    #clear-wave{font-family:'Bratsy Script',cursive;font-size:18px;font-weight:400;letter-spacing:0;color:#688d8b;background:transparent;padding:4px 8px;}
+    #clear-wave:hover{background:transparent;color:#547d7a;transform:translateY(-1px)}
+    #memo-bottle{cursor:pointer;pointer-events:all;display:none;filter:drop-shadow(0 4px 2px #173a6650)}
+    #memo-bottle .memo-bottle-glow{opacity:0;transition:opacity .12s ease;filter:url(#memo-bottle-glow-filter)}
+    #memo-bottle.is-touched .memo-bottle-glow{opacity:1}
+    #memo-bottle.is-open .memo-bottle-glow{opacity:1}
+    .memo-paper{position:fixed;z-index:7;box-sizing:border-box;width:min(350px,calc(100vw - 28px));padding:68px 24px 46px;background-color:#faf6e9;background-image:linear-gradient(#69b7b044 1px,transparent 1px),linear-gradient(90deg,#69b7b044 1px,transparent 1px);background-size:18px 18px;background-position:0 62px;color:#514e43;border:1px solid #d5cbb5;border-radius:3px;box-shadow:0 12px 30px #263d392d,0 2px 5px #263d3917;font:14px/1.6 'Jua','Bratsy Script',cursive}
+    .memo-paper[hidden]{display:none}
+    .memo-paper:before{content:"";position:absolute;left:0;right:0;top:0;height:56px;background:#f5efdf;border:0;border-bottom:1px solid #c9897c;opacity:.98;pointer-events:none}
+    .memo-paper:after{content:"SAND  ·  SEA  ·  MEMORIES";position:absolute;left:0;right:0;bottom:0;height:28px;box-sizing:border-box;padding-top:6px;border-top:1px solid #c9c0aa;background:#f5efdf;color:#9a9689;text-align:center;font:9px/1 'Jua',sans-serif;letter-spacing:.16em;pointer-events:none}
+    .memo-paper h2{position:relative;margin:0 20px 12px;text-align:center;font:18px/1.3 'Jua','Bratsy Script',cursive;font-weight:400;color:#57584f;letter-spacing:.08em}
+    .memo-paper p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:135px;overflow:auto}
+    #memo-editor{max-height:calc(100vh - 28px);overflow:auto}
+    .record-intro{margin:0 0 14px;color:#827c6e;font-size:12px;line-height:1.5;text-align:center}
+    .record-field{display:block;margin:12px 0 0;color:#5f5b50;font-size:12px}
+    .record-field-label{display:block;margin-bottom:5px;color:#687f78;letter-spacing:.025em}
+    .record-field textarea,.record-field input{box-sizing:border-box;width:100%;padding:5px 0;border:0;border-bottom:1px solid #7eb8b566;border-radius:0;background:transparent;color:#514e43;font-family:inherit;font-size:14px;line-height:1.6;outline:none}
+    .record-field textarea{height:58px;resize:vertical}
+    .record-field textarea:focus,.record-field input:focus{border-bottom-color:#638f88}
+    .record-moods{display:flex;flex-wrap:wrap;gap:4px}
+    .record-moods button{border:1px solid #baa47e;border-radius:12px;padding:2px 7px;background:transparent;color:#756345;font:12px 'Jua',sans-serif;cursor:pointer}
+    .record-moods button[aria-pressed="true"]{background:#b6d9d2a8;border-color:#6f9e91;color:#4c756d}
+    .record-entry{margin:8px 0 0}
+    .record-entry strong{display:block;color:#6d8878;font-size:12px;font-weight:400}
+    .record-entry p{max-height:none;margin-top:2px;font-size:14px}
+    .memo-paper-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:8px}
+    .memo-paper-actions button{border:0;padding:1px 0;background:transparent;color:#688d7e;font:14px 'Jua','Bratsy Script',cursive;cursor:pointer}
+    #memo-remove{margin-right:auto;color:#a77c6e}
+    #memo-review[hidden]{display:none}
+    #memo-review-panel{position:fixed;z-index:8;top:55px;left:18px;width:min(310px,calc(100vw - 36px));max-height:calc(100vh - 80px);overflow:auto;box-sizing:border-box;padding:14px;background:#f6e9c9;color:#66553e;border:1px solid #c8ae7f;box-shadow:2px 4px 12px #4c493527;font:14px/1.45 'Jua','Bratsy Script',cursive}
+    #memo-review-panel[hidden]{display:none}
+    #memo-review-panel h2{margin:0 0 8px;color:#6d8878;font:16px 'Jua',sans-serif}
+    .review-record{display:block;width:100%;padding:8px 2px;text-align:left;border:0;border-top:1px solid #d5c39e;background:transparent;color:#66553e;font:13px/1.45 'Jua',sans-serif;cursor:pointer}
+    .review-record:hover{color:#547d70;background:#b6d9d220}
+    .review-record time{display:block;color:#6d8878;font-size:12px}
+    .review-empty{color:#8a795f;font-size:12px}
+    .record-emoji-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:11px}
+    .record-photo-label,.record-photo-remove{border:1px solid #8eb8b0;border-radius:2px;padding:5px 10px;background:#f8f5e8;color:#55786f;font:12px 'Jua',sans-serif;cursor:pointer;letter-spacing:.03em}
+    .record-photo-label:hover,.record-photo-remove:hover{background:#deeee7}
+    #memo-photo-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+    #memo-photo-preview{display:block;max-width:100%;max-height:140px;margin-top:8px;object-fit:contain;border-radius:3px}
+    #memo-photo-preview[hidden]{display:none}
+    .record-time{display:block;box-sizing:border-box;width:100%;margin:1px 0 9px;padding:6px 8px;border-left:2px solid #79aca2;background:#f4f0e2a8;color:#547d70;font:16px 'Jua',sans-serif;letter-spacing:.02em}
+    .record-entry img{display:block;max-width:100%;max-height:190px;object-fit:contain;margin-top:5px;border-radius:3px}
+    .record-sticker{float:right;font-size:25px;line-height:1}
+    #weather-switch{position:fixed;left:16px;bottom:14px;z-index:6;display:flex;align-items:center;gap:14px}
+    .weather-choice{display:flex;align-items:center;gap:3px}
+    .weather-button{display:flex;align-items:center;gap:5px;border:0;padding:4px 2px;background:transparent;color:#5b6c67;font-family:'Bratsy Script',cursive;font-size:14px;letter-spacing:.02em;opacity:.48;cursor:pointer;transition:opacity .25s,color .25s}
+    .weather-button[aria-pressed="true"]{opacity:1;color:#547d70}
+    .sound-button{display:grid;place-items:center;width:22px;height:24px;padding:0;border:0;background:transparent;color:#5b6c67;opacity:.48;cursor:pointer;transition:opacity .2s,color .2s}
+    .sound-button[aria-pressed="true"]{opacity:.95;color:#547d70}
+    .sound-button svg{width:14px;height:14px;display:block}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .weather-mark{position:relative;display:inline-block;width:12px;height:12px;flex:none}
+    .weather-mark.sun:before{content:"";position:absolute;inset:3px;border:1.4px solid currentColor;border-radius:50%;box-shadow:0 -4px 0 -2.5px currentColor,0 4px 0 -2.5px currentColor,4px 0 0 -2.5px currentColor,-4px 0 0 -2.5px currentColor}
+    .weather-mark.rain:before{content:"";position:absolute;left:1px;top:1px;width:9px;height:6px;border:1px solid currentColor;border-radius:7px 7px 4px 4px}
+    .weather-mark.rain:after{content:"";position:absolute;left:3px;top:8px;width:1px;height:4px;background:currentColor;transform:rotate(18deg);box-shadow:4px -1px 0 currentColor}
+    .weather-button:focus-visible{outline:1px solid currentColor;outline-offset:3px}
+    #loading-screen{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#efd08b;transition:opacity .55s ease,visibility .55s ease}
+    #loading-screen.is-ready{opacity:0;visibility:hidden;pointer-events:none}
+    #loading-label{font-family:'Bratsy Script',cursive;font-size:clamp(24px,5vw,38px);color:#688d7e;letter-spacing:.02em;animation:loading-bob 1.15s ease-in-out infinite}
+    @keyframes loading-bob{50%{transform:translateY(-5px)}}
+  </style>
+</head>
+<body>
+  <div id="loading-screen" role="status" aria-live="polite"><div id="loading-label">loading...</div></div>
+  <img id="beach-illustration" src="assets/watercolor-sand.svg" alt="水彩风格沙滩底图" />
+  <svg id="water-vector" aria-hidden="true" preserveAspectRatio="none"><path id="water-fill" fill="#287f96"/><g id="water-layers"></g><g id="water-ripples"></g><path id="foam-shadow"/><path id="foam-middle"/><path id="foam-edge"/></svg>
+  <svg id="bubble-vector" aria-hidden="true" preserveAspectRatio="none">
+    <defs>
+      <filter id="buoy-soft-shadow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="2.4"/></filter>
+      <filter id="memo-bottle-glow-filter" x="-30%" y="-25%" width="160%" height="150%"><feGaussianBlur stdDeviation="2.1" result="soft"/><feMerge><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <g id="wave-bubbles"></g>
+    <g id="memo-bottle" tabindex="0" role="button" aria-label="열어서 오늘의 기록 남기기" transform="translate(0 0)">
+      <ellipse cx="0" cy="87" rx="30" ry="7" fill="#173a66" opacity=".27" filter="url(#buoy-soft-shadow)"/>
+      <path id="memo-bottle-outline" d="M-13-66v25q0 9-8 15-16 12-16 34v55q0 18 17 22 20 5 40 0 17-4 17-22V8q0-22-16-34-8-6-8-15v-25z" fill="#56bec3" fill-opacity=".12" stroke="#4b999b" stroke-width="3.4" stroke-linejoin="round"/>
+      <path d="M-32 23q16-8 32-4t32 4v40q0 15-15 18-17 4-34 0-15-3-15-18z" fill="#43aab6" fill-opacity=".32"/>
+      <path d="M-32 23q16-8 32-4t32 4" fill="none" stroke="#398e98" stroke-width="2.2" stroke-linecap="round" opacity=".88"/>
+      <path d="M-23-12v42M23-4v39" fill="none" stroke="#d5fbf3" stroke-width="3.5" stroke-linecap="round" opacity=".23"/>
+      <g transform="rotate(-8 0 48)">
+        <path d="M-15 32q0-3 3-3h24q3 0 3 3v37q0 3-3 3h-24q-3 0-3-3z" fill="#ead7ae" stroke="#a18a66" stroke-width="1.8"/>
+        <path d="M-9 40h18M-9 47h18M-9 54h18" fill="none" stroke="#9f8662" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+      </g>
+      <path d="M-14-69q0-4 4-4h20q4 0 4 4v8q0 4-4 4h-20q-4 0-4-4z" fill="#a8784b" stroke="#704f39" stroke-width="2.6"/>
+      <path d="M-10-69v9M-3-70v10M4-70v10M10-69v9" fill="none" stroke="#d3a374" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>
+      <path class="memo-bottle-glow" d="M-13-66v25q0 9-8 15-16 12-16 34v55q0 18 17 22 20 5 40 0 17-4 17-22V8q0-22-16-34-8-6-8-15v-25z" fill="none" stroke="#fffdf2" stroke-width="4" stroke-linejoin="round"/>
+      <path class="memo-bottle-glow" d="M-14-69q0-4 4-4h20q4 0 4 4v8q0 4-4 4h-20q-4 0-4-4z M-14-62q14 4 28 0 M-12-58q12 3 24 0" fill="none" stroke="#fffdf2" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </g>
+    <g id="wave-cargo" opacity="0" pointer-events="none">
+      <ellipse cx="0" cy="8" rx="29" ry="7" fill="#173a66" opacity=".14" filter="url(#buoy-soft-shadow)"/>
+      <circle cx="0" cy="6" r="20" fill="none" stroke="#173a66" stroke-width="12" opacity=".52"/>
+      <g transform="rotate(-16)">
+        <circle r="20" fill="none" stroke="#e9ddbd" stroke-width="12"/>
+        <path d="M -13 -15 A 20 20 0 0 1 2 -20 M 15 -13 A 20 20 0 0 1 20 2 M 13 15 A 20 20 0 0 1 -2 20 M -15 13 A 20 20 0 0 1 -20 -2" fill="none" stroke="#ed5c4c" stroke-width="12" stroke-linecap="butt"/>
+        <circle r="13.7" fill="none" stroke="#fff9e9" stroke-width="1.2" opacity=".82"/>
+        <path d="M -9 -25 Q 0 -29 9 -25" fill="none" stroke="#fffdf1" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+      </g>
+    </g>
+  </svg>
+  <div id="actions">
+    <button id="clear-wave" class="action-button" type="button">clean</button>
+    <button id="memo-review" class="action-button" type="button" hidden>回顾</button>
+  </div>
+  <section id="memo-review-panel" hidden aria-label="记录回顾"><h2>漂流瓶回顾</h2><div id="memo-review-list"></div></section>
+  <section id="memo-editor" class="memo-paper" aria-label="编辑备忘录" hidden>
+    <h2>오늘의 조각</h2>
+    <p class="record-intro">오늘의 마음과 작은 순간을 병에 담아 두세요.</p>
+    <div class="record-field"><span class="record-field-label">기록 시간</span><time id="memo-time" class="record-time"></time></div>
+    <div class="record-field"><span class="record-field-label">오늘 기분은 어때요?</span><div id="record-moods" class="record-moods"><button type="button" data-mood="기쁨" aria-pressed="false">기쁨</button><button type="button" data-mood="평온" aria-pressed="false">평온</button><button type="button" data-mood="설렘" aria-pressed="false">설렘</button><button type="button" data-mood="조금 지침" aria-pressed="false">조금 지침</button><button type="button" data-mood="복잡함" aria-pressed="false">복잡함</button></div></div>
+    <label class="record-field" for="memo-today"><span class="record-field-label">오늘은 무엇을 했나요?</span><textarea id="memo-today" maxlength="240" placeholder="기억하고 싶은 하루를 적어 주세요…"></textarea></label>
+    <label class="record-field" for="memo-hobby"><span class="record-field-label">요즘 좋아하는 것은?</span><input id="memo-hobby" maxlength="100" placeholder="요즘 빠져 있는 취미나 관심사" /></label>
+    <label class="record-field" for="memo-friend"><span class="record-field-label">멀리 있는 친구에게</span><textarea id="memo-friend" maxlength="180" placeholder="오늘의 안부를 전해 보세요…"></textarea></label>
+    <div class="record-emoji-tools"><label class="record-photo-label" for="memo-photo-input">Add image</label><input id="memo-photo-input" type="file" accept="image/*" /><button id="memo-photo-remove" class="record-photo-remove" type="button" hidden>Remove photo</button></div>
+    <img id="memo-photo-preview" alt="记录图片预览" hidden />
+    <div class="memo-paper-actions"><button id="memo-remove" type="button" hidden>기록 지우기</button><button id="memo-cancel" type="button">닫기</button><button id="memo-save" type="button">병에 담기</button></div>
+  </section>
+  <section id="memo-view" class="memo-paper" aria-label="瓶中备忘录" hidden>
+    <h2>오늘의 기록 <span id="memo-view-sticker" class="record-sticker" aria-hidden="true"></span></h2><time id="memo-view-time" class="record-time"></time><p id="memo-date-intro" class="record-intro"></p><div id="memo-content"></div>
+    <div class="memo-paper-actions"><button id="memo-edit" type="button">수정</button><button id="memo-view-close" type="button">닫기</button></div>
+  </section>
+  <div id="weather-switch" aria-label="Weather tone and sounds">
+    <div class="weather-choice"><button id="weather-sunny" class="weather-button" type="button" aria-pressed="true"><span class="weather-mark sun" aria-hidden="true"></span>SUNNY</button><button class="sound-button" type="button" data-sound="ocean" aria-label="播放海浪声" aria-describedby="audio-attribution" aria-pressed="false" title="海浪声开关"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8H3Z" fill="currentColor"/><path d="M13 7.2a4 4 0 0 1 0 5.6M15 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div>
+    <div class="weather-choice"><button id="weather-rainy" class="weather-button" type="button" aria-pressed="false"><span class="weather-mark rain" aria-hidden="true"></span>RAINY</button><button class="sound-button" type="button" data-sound="rain" aria-label="播放雨声" aria-describedby="audio-attribution" aria-pressed="false" title="雨声开关"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8H3Z" fill="currentColor"/><path d="M13 7.2a4 4 0 0 1 0 5.6M15 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div>
+  </div>
+  <audio id="ocean-audio" src="https://upload.wikimedia.org/wikipedia/commons/f/f1/Oceanwavescrushing.ogg" preload="none" loop></audio>
+  <audio id="rain-audio" preload="none" loop><source src="https://upload.wikimedia.org/wikipedia/commons/3/3d/Rain.ogg" type="audio/ogg"><source src="assets/rain.ogg" type="audio/ogg"></audio>
+  <span id="audio-attribution" class="sr-only">海浪声：Luftrum 录制，采用 CC BY 3.0 授权，<a href="https://commons.wikimedia.org/wiki/File:Oceanwavescrushing.ogg">录音来源</a>与<a href="https://creativecommons.org/licenses/by/3.0/">授权条款</a>。雨声：Jidane 录制，公有领域，<a href="https://commons.wikimedia.org/wiki/File:Rain.ogg">录音来源</a>。</span>
+  <script>document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});</script>
+  <script>
+    window.__sceneReady=false;
+    Promise.all([
+      document.fonts.load("18px 'Bratsy Script'"),
+      document.fonts.load("16px 'Jua'","나에게 남기는 메모병 속의 메모"),
+      document.getElementById('beach-illustration').decode().catch(()=>{})
+    ]).then(()=>{window.__assetsReady=true;hideLoadingWhenReady()});
+    function hideLoadingWhenReady(){if(window.__assetsReady&&window.__sceneReady)document.getElementById('loading-screen').classList.add('is-ready')}
+  </script>
+  <script src="sketch.js"></script>
+</body>
+</html>

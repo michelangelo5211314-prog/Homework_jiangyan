@@ -1,0 +1,21 @@
+/* 进入页视觉：模拟老 CRT 监视器与低照度录像画面。 */
+:root { --ink:#d9e8e9; --night:#05090d; --blue:#83a8ff; --gold:#ee3f50; --muted:#9eafb4; }
+body { background:#030609; color:var(--ink); font-family:"Courier New",monospace; }
+.app-shell { position:relative; background:radial-gradient(ellipse at 52% 22%,#1b415c 0,transparent 43%),linear-gradient(135deg,#081119,#010405 74%); }
+.app-shell::after { content:""; position:fixed; inset:0; z-index:20; pointer-events:none; opacity:.25; background:repeating-linear-gradient(0deg,rgba(125,163,255,.12) 0 1px,transparent 1px 4px); mix-blend-mode:screen; }
+#home { justify-content:center; min-height:100svh; padding-left:max(9vw,30px); overflow:hidden; }
+#home::before { content:""; position:absolute; inset:4.5vh 4vw; border:clamp(8px,1.5vw,17px) solid #273640; border-radius:22px; box-shadow:0 0 0 2px #4b697b,inset 0 0 70px #000; pointer-events:none; }
+#home::after { content:"[ 00:10:26:13 ]        F3.5       1/200       ISO 100"; position:absolute; bottom:7vh; left:10vw; right:10vw; color:#89adff; font-size:.68rem; letter-spacing:.13em; opacity:.8; }
+.camera-frame { position:absolute; top:8vh; left:10vw; right:10vw; display:flex; justify-content:space-between; color:#c5d8ff; font-size:.72rem; letter-spacing:.1em; z-index:1; }
+.camera-frame span:first-child { color:#ff4354; text-shadow:0 0 9px #ff2838; }
+.eyebrow { position:relative; z-index:1; color:#ff4c59; text-shadow:0 0 8px #ff2638; letter-spacing:.14em; }
+.screen h1 { position:relative; z-index:1; margin:0; font-family:Impact,"Arial Black",sans-serif; font-size:clamp(5.2rem,15vw,12rem); line-height:.72; letter-spacing:.03em; color:#d8efff; text-shadow:4px 0 #265eff,-4px 0 #cc2159,0 0 18px #b8ddff; }
+.screen h1 i { color:#6f98ff; font-family:Impact,"Arial Black",sans-serif; font-weight:400; }
+.intro { position:relative; z-index:1; max-width:490px; margin:34px 0 16px; color:#bdc9ca; font-size:1rem; }
+.goal-card { position:relative; z-index:1; max-width:520px; border-left:4px solid #ea3e50; background:#02070cb8; box-shadow:inset 0 0 0 1px #335975; color:#d9e8e9; }
+.goal-card span { color:#82aaff; }
+.primary { position:relative; z-index:1; border-radius:0; background:#d82138; color:white; border:1px solid #ff99a1; box-shadow:0 0 15px #bd1f35; }
+.hint { position:relative; z-index:1; color:#90aab9; }
+/* 尚未设计的游戏页面先隐藏，当前只展示导入页。 */
+#room, #roles, #game { background:#061018; }
+@media (max-width:700px) { #home { padding-left:10vw; padding-right:10vw; } #home::before { inset:3vh 4vw; border-radius:13px; } #home::after { bottom:4vh; left:12vw; font-size:.53rem; } .camera-frame { top:5vh; left:12vw; right:12vw; font-size:.58rem; } .screen h1 { font-size:clamp(4.8rem,24vw,8rem); } }

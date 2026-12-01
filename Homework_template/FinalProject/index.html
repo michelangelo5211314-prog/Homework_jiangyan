@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex" /><title>Between Us · Shared Desk</title>
+  <link rel="stylesheet" href="desktop.css" />
+</head>
+<body>
+  <main id="app">
+    <section id="deskScreen" class="screen active">
+      <header><div class="brand">우리 사이 <small>함께 노는 책상</small></div><div class="online"><i></i> <b id="onlineCount">연결 안 됨</b></div></header>
+      <div class="desk-copy"><p>11:42 PM · 두 사람이 함께 푸는 밤</p><h1>我们之间的<br><em>桌面</em></h1><span>转动桌面上的骰子，和远处的朋友比一次大小。</span></div>
+      <div id="threeDesk" aria-label="3D 책상"><div class="loading">책상을 준비하고 있어요...</div></div>
+      <button id="diceLabel" class="hotspot"><b>01</b> 주사위 놀이 <small>주사위를 눌러 시작</small></button>
+      <button id="noteLabel" class="hotspot note-hotspot"><b>02</b> 놀이 노트 <small>목표와 규칙</small></button>
+      <footer>주사위를 눌러 시작해요</footer>
+    </section>
+
+    <section id="playerScreen" class="screen player-screen">
+      <button class="back" data-back>← 책상으로</button><p>준비하기 · 플레이어 선택</p><h2>어느 쪽<br><em>플레이어?</em></h2><span>두 사람은 서로 다른 주사위를 선택해요. 왼쪽과 오른쪽 움직임은 실시간으로 이어집니다.</span>
+      <div class="player-options"><button class="player-choice" data-player="1"><b>플레이어 1</b><i>←</i><small>왼쪽 주사위 조작</small></button><button class="player-choice" data-player="2"><b>플레이어 2</b><i>→</i><small>오른쪽 주사위 조작</small></button></div>
+    </section>
+    <section id="gameScreen" class="screen game-screen">
+      <button class="back" data-back>← 책상으로</button><div class="online"><i></i> <b id="onlineCountGame">연결 안 됨</b></div>
+      <div class="game-copy"><p>01 / 주사위 놀이 · 함께 하는 방</p><h2>함께 굴려<br><em>행운을 찾아요.</em></h2><span id="roleText">자신의 주사위를 눌러 굴려 주세요.</span></div>
+      <div class="room"><input id="roomCode" value="DESK-12" maxlength="12" aria-label="room code"><button id="joinRoom">进入房间</button><small id="connection">本地演示模式 · 可直接开始</small></div>
+      <div class="dice-game"><button id="leftDice" class="dice-slot"><div id="leftDice3d"></div><p>플레이어 1 · 왼쪽</p><strong id="leftRoll">?</strong></button><button id="rightDice" class="dice-slot"><div id="rightDice3d"></div><p>플레이어 2 · 오른쪽</p><strong id="rightRoll">?</strong></button></div>
+      <p id="result">等待两位玩家掷骰子。</p>
+    </section>
+
+    <section id="noteScreen" class="screen note-screen"><button class="back" data-back>← 返回桌面</button><article><p>PROJECT NOTE</p><h2>为什么需要<br><em>两个人？</em></h2><span>为相隔两地、喜欢一起玩小型解谜游戏的两位朋友设计。</span><hr><b>目标句 · 목표문장</b><br>通过共同操作和沟通，让相隔两地的朋友感到彼此仍在同一个游戏空间里。</article></section>
+  </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/p5.party@0.8.0/dist/p5.party.min.js"></script>
+  <script src="app.js"></script>
+</body></html>

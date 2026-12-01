@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1400" preserveAspectRatio="xMidYMid slice">
+<defs>
+  <linearGradient id="paper" x2=".2" y2="1"><stop stop-color="#f7edcf"/><stop offset=".48" stop-color="#f1dfb5"/><stop offset="1" stop-color="#e8ce9b"/></linearGradient>
+  <radialGradient id="wash"><stop stop-color="#c99a61" stop-opacity=".26"/><stop offset="1" stop-color="#c99a61" stop-opacity="0"/></radialGradient>
+  <radialGradient id="pale"><stop stop-color="#fff9df" stop-opacity=".65"/><stop offset="1" stop-color="#fff9df" stop-opacity="0"/></radialGradient>
+  <pattern id="grain" width="48" height="48" patternUnits="userSpaceOnUse">
+    <circle cx="7" cy="11" r=".9" fill="#9c7748" opacity=".3"/><circle cx="31" cy="29" r=".7" fill="#fff9e5" opacity=".8"/>
+    <path d="M18 39h2M42 7h1" stroke="#a27a45" stroke-width=".7" opacity=".28"/>
+  </pattern>
+</defs>
+<rect width="900" height="1400" fill="url(#paper)"/>
+<!-- soft, layered sand pigment washes -->
+<g opacity=".85">
+ <ellipse cx="120" cy="310" rx="280" ry="230" fill="url(#wash)"/>
+ <ellipse cx="740" cy="430" rx="310" ry="260" fill="url(#pale)"/>
+ <ellipse cx="410" cy="760" rx="470" ry="350" fill="url(#wash)"/>
+ <ellipse cx="120" cy="1100" rx="310" ry="300" fill="url(#pale)"/>
+ <ellipse cx="780" cy="1190" rx="280" ry="280" fill="url(#wash)"/>
+</g>
+<!-- irregular transparent watercolor blooms -->
+<g fill="none" stroke-linecap="round">
+ <path d="M-30 520Q110 440 210 520T430 520M510 250Q650 180 800 250T970 260M-20 920Q130 850 260 920T500 930M500 1320Q690 1230 930 1325" stroke="#d6a96e" stroke-width="34" opacity=".11"/>
+ <path d="M40 170Q170 100 300 180M560 680Q700 610 850 690M120 1260Q300 1190 440 1260" stroke="#fff8de" stroke-width="50" opacity=".22"/>
+</g>
+<rect width="900" height="1400" fill="url(#grain)" opacity=".6"/>
+</svg>
