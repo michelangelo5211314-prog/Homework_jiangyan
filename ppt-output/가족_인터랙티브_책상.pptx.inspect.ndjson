@@ -1,0 +1,54 @@
+{"kind":"deck","id":"pr/drbftf","name":"Deck"}
+{"kind":"layout","id":"ly/3ypkv2d0","editable":false,"name":"Master","type":"master"}
+{"kind":"layout","id":"ly/1cz2xwjm","editable":false,"name":"Title Slide","type":"title","placeholders":[{"name":"title","type":"title"},{"name":"subtitle","type":"subtitle"}]}
+{"kind":"layout","id":"ly/vuhgn69g","editable":false,"name":"Section Header","type":"sectionHeader","placeholders":[{"name":"title","type":"title"}]}
+{"kind":"layout","id":"ly/h8zyhk7e","editable":false,"name":"Title and Body","type":"tx","placeholders":[{"name":"title","type":"title"},{"name":"body","type":"body"}]}
+{"kind":"layout","id":"ly/lwzq5gni","editable":false,"name":"Title and Two Column","type":"twoColTx","placeholders":[{"name":"title","type":"title"},{"name":"Left column","type":"body"},{"name":"Right column","type":"body"}]}
+{"kind":"layout","id":"ly/7i1gf2p4","editable":false,"name":"Title and One Column","type":"tx","placeholders":[{"name":"title","type":"title"},{"name":"body","type":"body"}]}
+{"kind":"layout","id":"ly/wja94v6x","editable":false,"name":"Blank","type":"blank"}
+{"kind":"slide","id":"sl/gxqwyy","slideIndex":0,"layout":{"id":"ly/wja94v6x","name":"Blank"},"title":"가족을 위한 온라인 인터랙티브 공간","textShapes":3,"backgroundColor":"rgba(23,20,27,1)"}
+{"kind":"textbox","id":"sh/p0ni90bq","slideIndex":0,"position":{"left":70,"top":49,"width":900,"height":34},"text":"가족을 위한 온라인 인터랙티브 공간","geometry":"rect","lineWidth":0,"style":{"fontSize":17.33,"typeface":"Arial","color":"#D9AA79","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/2xwjelsz","slideIndex":0,"position":{"left":70,"top":97,"width":1080,"height":76},"text":"우리 가족의 작은 책상","geometry":"rect","lineWidth":0,"style":{"fontSize":42.67,"typeface":"Arial","color":"#FFF4E4","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/3y507qtk","slideIndex":0,"position":{"left":70,"top":250,"width":500,"height":150},"text":"멀리 떨어져 있어도\n함께 머무르는 시간","geometry":"rect","lineWidth":0,"style":{"fontSize":40,"typeface":"Arial","color":"#F2D4AE","bold":true,"alignment":"left"}}
+{"kind":"image","id":"im/hgfah87u","slideIndex":0,"position":{"left":640,"top":190,"width":570,"height":460},"fit":"contain","name":""}
+{"kind":"notes","id":"nt/gxqwyy","slideIndex":0,"text":""}
+{"kind":"slide","id":"sl/2hyhl0","slideIndex":1,"layout":{"id":"ly/wja94v6x","name":"Blank"},"title":"디자인 배경과 목표","textShapes":4,"backgroundColor":"rgba(23,20,27,1)"}
+{"kind":"textbox","id":"sh/ryp47a14","slideIndex":1,"position":{"left":70,"top":49,"width":900,"height":34},"text":"디자인 배경과 목표","geometry":"rect","lineWidth":0,"style":{"fontSize":17.33,"typeface":"Arial","color":"#D9AA79","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/szy5gfip","slideIndex":1,"position":{"left":70,"top":97,"width":1080,"height":76},"text":"해외에 떨어져 사는 가족 네 명을 위해","geometry":"rect","lineWidth":0,"style":{"fontSize":42.67,"typeface":"Arial","color":"#FFF4E4","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/dk7m9kja","slideIndex":1,"position":{"left":84,"top":240,"width":1090,"height":130},"text":"서로 다른 곳에 사는 가족 네 명이\n같은 공간에서 함께 쉬고 놀 수 있도록","geometry":"rect","lineWidth":0,"style":{"fontSize":38.67,"typeface":"Arial","color":"#F8EAD8","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/el0nip0v","slideIndex":1,"position":{"left":84,"top":410,"width":1080,"height":112},"text":"목표  가족이 일상 속 작은 활동을 함께 나누며\n서로의 거리를 가깝게 느낀다","geometry":"rect","lineWidth":0,"style":{"fontSize":30.67,"typeface":"Arial","color":"#E3BD91","alignment":"left"}}
+{"kind":"notes","id":"nt/2hyhl0","slideIndex":1,"text":""}
+{"kind":"slide","id":"sl/zyyxsc","slideIndex":2,"layout":{"id":"ly/wja94v6x","name":"Blank"},"title":"병 속 물고기","textShapes":5,"backgroundColor":"rgba(23,20,27,1)"}
+{"kind":"textbox","id":"sh/gnm94n6l","slideIndex":2,"position":{"left":70,"top":49,"width":900,"height":34},"text":"병 속 물고기","geometry":"rect","lineWidth":0,"style":{"fontSize":17.33,"typeface":"Arial","color":"#D9AA79","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/f2dsbi5g","slideIndex":2,"position":{"left":70,"top":97,"width":1080,"height":76},"text":"작은 생태 등과 대화","geometry":"rect","lineWidth":0,"style":{"fontSize":42.67,"typeface":"Arial","color":"#FFF4E4","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/e14r2dov","slideIndex":2,"position":{"left":84,"top":230,"width":1060,"height":120},"text":"손짓으로 병을 확대하고\n함께 바라보며 이야기를 나눕니다.","geometry":"rect","lineWidth":0,"style":{"fontSize":36,"typeface":"Arial","color":"#F8EAD8","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/t0va98na","slideIndex":2,"position":{"left":84,"top":405,"width":1060,"height":90},"text":"가족이 서로 다른 방식으로 실시간 소통하는 경험을 지향합니다.","geometry":"rect","lineWidth":0,"style":{"fontSize":26.67,"typeface":"Arial","color":"#D6B99C","alignment":"left"}}
+{"kind":"textbox","id":"sh/szm90n6p","slideIndex":2,"position":{"left":84,"top":585,"width":1000,"height":40},"text":"※ 이미지 및 실시간 기능 확인 필요","geometry":"rect","lineWidth":0,"style":{"fontSize":18.67,"typeface":"Arial","color":"#D6B99C","alignment":"left"}}
+{"kind":"notes","id":"nt/zyyxsc","slideIndex":2,"text":""}
+{"kind":"slide","id":"sl/egg5aw","slideIndex":3,"layout":{"id":"ly/wja94v6x","name":"Blank"},"title":"소리 그림","textShapes":4,"backgroundColor":"rgba(23,20,27,1)"}
+{"kind":"textbox","id":"sh/y90j69ob","slideIndex":3,"position":{"left":70,"top":49,"width":900,"height":34},"text":"소리 그림","geometry":"rect","lineWidth":0,"style":{"fontSize":17.33,"typeface":"Arial","color":"#D9AA79","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/lcrih4n2","slideIndex":3,"position":{"left":70,"top":97,"width":1080,"height":76},"text":"함께 듣는 음악","geometry":"rect","lineWidth":0,"style":{"fontSize":42.67,"typeface":"Arial","color":"#FFF4E4","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/0bi18j6h","slideIndex":3,"position":{"left":70,"top":205,"width":490,"height":100},"text":"좋아하는 음악을 함께 듣고\n손짓으로 곡을 바꿉니다.","geometry":"rect","lineWidth":0,"style":{"fontSize":30.67,"typeface":"Arial","color":"#F8EAD8","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/bm90bup0","slideIndex":3,"position":{"left":70,"top":355,"width":490,"height":220},"text":"사진을 불러오고 소리에 따라\n그림의 움직임이 달라집니다.\n\n가족마다 다른 색으로\n실시간 메시지를 나눕니다.","geometry":"rect","lineWidth":0,"style":{"fontSize":25.33,"typeface":"Arial","color":"#E3C7A7","alignment":"left"}}
+{"kind":"image","id":"im/jm5kzud0","slideIndex":3,"position":{"left":650,"top":175,"width":530,"height":480},"fit":"contain","name":""}
+{"kind":"notes","id":"nt/egg5aw","slideIndex":3,"text":""}
+{"kind":"slide","id":"sl/pjowwu","slideIndex":4,"layout":{"id":"ly/wja94v6x","name":"Blank"},"title":"카드 뽑기","textShapes":4,"backgroundColor":"rgba(23,20,27,1)"}
+{"kind":"textbox","id":"sh/epgz2lsn","slideIndex":4,"position":{"left":70,"top":49,"width":900,"height":34},"text":"카드 뽑기","geometry":"rect","lineWidth":0,"style":{"fontSize":17.33,"typeface":"Arial","color":"#D9AA79","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/1c7ydgbe","slideIndex":4,"position":{"left":70,"top":97,"width":1080,"height":76},"text":"오늘의 가족 미션","geometry":"rect","lineWidth":0,"style":{"fontSize":42.67,"typeface":"Arial","color":"#FFF4E4","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/gbyh4bat","slideIndex":4,"position":{"left":70,"top":230,"width":505,"height":100},"text":"책상 위 룰렛을 눌러\n오늘의 카드를 선택합니다.","geometry":"rect","lineWidth":0,"style":{"fontSize":32,"typeface":"Arial","color":"#F8EAD8","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/rm5g76tw","slideIndex":4,"position":{"left":70,"top":365,"width":500,"height":200},"text":"손을 움직여 카드를 고르고\n집는 동작으로 뽑습니다.\n\n미션을 마치면 카드를 눌러\n완료 표시를 남깁니다.","geometry":"rect","lineWidth":0,"style":{"fontSize":25.33,"typeface":"Arial","color":"#E3C7A7","alignment":"left"}}
+{"kind":"image","id":"im/ridg3y5s","slideIndex":4,"position":{"left":640,"top":170,"width":555,"height":480},"fit":"contain","name":""}
+{"kind":"notes","id":"nt/pjowwu","slideIndex":4,"text":""}
+{"kind":"slide","id":"sl/u815ka","slideIndex":5,"layout":{"id":"ly/wja94v6x","name":"Blank"},"title":"반응 속도 놀이","textShapes":4,"backgroundColor":"rgba(23,20,27,1)"}
+{"kind":"textbox","id":"sh/jm18vmx8","slideIndex":5,"position":{"left":70,"top":49,"width":900,"height":34},"text":"반응 속도 놀이","geometry":"rect","lineWidth":0,"style":{"fontSize":17.33,"typeface":"Arial","color":"#D9AA79","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/4na94ret","slideIndex":5,"position":{"left":70,"top":97,"width":1080,"height":76},"text":"함께하는 청소 게임","geometry":"rect","lineWidth":0,"style":{"fontSize":42.67,"typeface":"Arial","color":"#FFF4E4","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/58jqxwfe","slideIndex":5,"position":{"left":70,"top":205,"width":500,"height":95},"text":"카메라 앞에서 손을 움직여\n화면의 김을 닦습니다.","geometry":"rect","lineWidth":0,"style":{"fontSize":30.67,"typeface":"Arial","color":"#F8EAD8","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/uh87yhwr","slideIndex":5,"position":{"left":70,"top":350,"width":510,"height":200},"text":"제한 시간 안에 원을 터치해\n더 많은 점수를 얻은 사람이 이깁니다.\n\n손 인식 안정성은 추가 테스트가 필요합니다.","geometry":"rect","lineWidth":0,"style":{"fontSize":25.33,"typeface":"Arial","color":"#E3C7A7","alignment":"left"}}
+{"kind":"image","id":"im/69srqhw3","slideIndex":5,"position":{"left":625,"top":170,"width":590,"height":450},"fit":"contain","name":""}
+{"kind":"notes","id":"nt/u815ka","slideIndex":5,"text":""}
+{"kind":"slide","id":"sl/rswx8g","slideIndex":6,"layout":{"id":"ly/wja94v6x","name":"Blank"},"title":"기대하는 변화","textShapes":4,"backgroundColor":"rgba(23,20,27,1)"}
+{"kind":"textbox","id":"sh/l8vqp8rq","slideIndex":6,"position":{"left":70,"top":49,"width":900,"height":34},"text":"기대하는 변화","geometry":"rect","lineWidth":0,"style":{"fontSize":17.33,"typeface":"Arial","color":"#D9AA79","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/y5k7ut8f","slideIndex":6,"position":{"left":70,"top":97,"width":1080,"height":76},"text":"가족과 함께하는 일상","geometry":"rect","lineWidth":0,"style":{"fontSize":42.67,"typeface":"Arial","color":"#FFF4E4","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/z6t8ny90","slideIndex":6,"position":{"left":84,"top":232,"width":1050,"height":130},"text":"함께 듣고, 이야기하고,\n작은 미션을 수행하는 시간","geometry":"rect","lineWidth":0,"style":{"fontSize":38.67,"typeface":"Arial","color":"#F8EAD8","bold":true,"alignment":"left"}}
+{"kind":"textbox","id":"sh/8bmp03qh","slideIndex":6,"position":{"left":84,"top":422,"width":1050,"height":120},"text":"떨어져 지내는 가족이 같은 경험을 공유하며\n서로에게 더 가까워지는 계기를 만듭니다.","geometry":"rect","lineWidth":0,"style":{"fontSize":29.33,"typeface":"Arial","color":"#E3BD91","alignment":"left"}}
+{"kind":"notes","id":"nt/rswx8g","slideIndex":6,"text":""}

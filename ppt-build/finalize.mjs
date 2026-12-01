@@ -1,0 +1,6 @@
+import {finalizePresentation} from 'file:///C:/Users/miche/.codex/plugins/cache/openai-primary-runtime/presentations/26.1123.11515/skills/presentations/container_tools/artifact_tool_utils.mjs';
+const w='C:/Users/miche/OneDrive/Desktop/大3/交互/Homework_template (1)';
+const s='C:/Users/miche/.codex/plugins/cache/openai-primary-runtime/presentations/26.1123.11515/skills/presentations';
+process.env.RUNTIME_NODE_MODULES='C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules';
+const result=await finalizePresentation({workspaceDir:w,candidatePath:`${w}/ppt-output/가족_인터랙티브_책상.pptx`,finalPath:`${w}/ppt-output/가족_인터랙티브_책상_최종.pptx`,pythonExecutable:'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/python/python.exe',integrityValidatorPath:`${s}/container_tools/inspect_presentation_package_integrity.py`,layoutValidatorPath:`${s}/container_tools/inspect_presentation_layout_geometry.py`,layoutArgs:['--expected-slide-size-emu','12192000,6858000','--validate-bullet-geometry','--validate-heading-fit'],fontPolicy:{basis:'design',families:['Arial','Malgun Gothic']},verifyArtifactToolImport:true,receiptPath:`${w}/ppt-build/validation.json`});
+console.log(JSON.stringify(result));

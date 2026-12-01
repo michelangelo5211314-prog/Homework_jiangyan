@@ -1,0 +1,317 @@
+<!doctype html>
+
+<html lang="zh-CN">
+
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>夜间工作室 · 像素日历</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+  <style>
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #07140b; }
+
+    body { color: #d9dfd2; font-family: "Press Start 2P", "Courier New", monospace; }
+
+    body > canvas { position: fixed; inset: 0; display: block; width:100vw; height:100vh; image-rendering:pixelated; image-rendering:crisp-edges; }
+
+    #memo { display: none; position: fixed; z-index: 3; color: #e6e8d6; font: 8px/1.55 "Press Start 2P", "Courier New", monospace; }
+
+    #memo.visible { display: block; }
+
+    .screen-shell { position: absolute; inset: auto; top: 0; left: 0; width: calc(100% / var(--ui-scale,1)); height: calc(100% / var(--ui-scale,1)); transform: scale(var(--ui-scale,1)); transform-origin: top left; overflow: hidden; border: 2px solid #181613; background: #111911; box-shadow: inset 0 0 0 3px #71805c, 0 0 0 2px rgba(12,14,10,.5); image-rendering:pixelated; }
+
+    .scroll-hint { position:fixed; inset:0; z-index:5; display:none; justify-content:center; align-items:center; overflow:hidden; background:rgba(7,19,12,.78); color:#b7e99f; text-align:center; pointer-events:none; }
+
+    body.far-view .scroll-hint { display:flex; }
+
+    .scroll-hint-text { display:block; min-height:2.8em; padding-right:4px; border-right:2px solid transparent; color:#b7e99f; white-space:pre-line; font:500 clamp(14px,2.2vw,22px)/1.8 "Orbitron","Arial",sans-serif; letter-spacing:.08em; text-shadow:0 0 8px rgba(183,233,159,.5),0 0 18px rgba(168,215,201,.24); }
+
+    .scroll-hint.typing .scroll-hint-text { border-right-color:#b7e99f; animation:blink-caret .7s steps(2,end) infinite; }
+
+    @keyframes blink-caret { 50% { border-color:transparent; } }
+
+    .desktop-page, .app-window { position: absolute; inset: 0; overflow: hidden; }
+
+    .desktop-page { background:#030504; }
+
+    .desktop-page::before { content:""; position:absolute; inset:0; opacity:.08; background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(145,208,176,.2) 4px,transparent 5px); pointer-events:none; }
+
+    .desktop-icons { position:relative; z-index:1; display:flex; gap:9px; align-items:flex-start; padding:10px; }
+
+    .app-icon { width:34px; height:37px; padding:0; border:0; background:transparent; color:#e3e8ce; display:grid; justify-items:center; align-content:start; cursor:pointer; }
+
+    .app-icon:hover .app-glyph,.app-icon:focus-visible .app-glyph { transform:translateY(-3px) scale(1.05); filter:drop-shadow(0 0 8px rgba(199,222,156,.55)); }
+
+    .app-icon:focus-visible { outline:1px dashed #dce7bd; outline-offset:2px; }
+
+    .app-glyph { width:27px; height:27px; display:grid; place-items:center; border:0; border-radius:0; background:transparent; box-shadow:2px 2px 0 rgba(0,0,0,.7); transition:transform .18s,filter .18s; image-rendering:pixelated; }
+
+    .app-glyph svg { width:27px; height:27px; display:block; overflow:visible; image-rendering:pixelated; shape-rendering:crispEdges; }
+
+    .app-window { inset:8% 7% 10%; display:none; z-index:3; padding:0; background:#101610; border:3px solid #a8d7c9; border-radius:0; box-shadow:4px 4px 0 #050806,0 10px 28px rgba(0,0,0,.42); image-rendering:pixelated; }
+
+    .app-window.open { display:block; }
+
+    .app-topbar { height:27px; display:flex; align-items:center; justify-content:space-between; gap:5px; padding:2px 4px; border-bottom:3px solid #a8d7c9; background:#17271f; color:#a8d7c9; font-size:7px; }
+
+    .app-topbar button,.pixel-button { border:2px solid #a8d7c9; border-radius:0; background:#101610; color:#a8d7c9; padding:5px 7px; font:6px/1.4 "Press Start 2P",monospace; cursor:pointer; box-shadow:2px 2px 0 #050806; }
+
+    .app-topbar button { padding:2px 5px; color:#a8d7c9; }
+
+    .window-title { height:23px; display:flex; align-items:center; justify-content:space-between; padding:0 6px; background:#a8d7c9; color:#07100d; font-size:6px; }
+
+    .window-controls { letter-spacing:2px; font:9px/1 monospace; }
+
+    .app-topbar button:hover,.pixel-button:hover { color:#101610; background:#a8d7c9; text-shadow:none; }
+
+    .calendar-view { height:calc(100% - 50px); padding:7px 6px 5px; background:#0b100d; }
+
+    .weekdays,.calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
+
+    .weekdays { margin-bottom:4px; color:#a8d7c9; text-align:center; font-size:5px; }
+
+    .calendar-grid { grid-auto-rows:minmax(18px,1fr); height:calc(100% - 12px); }
+
+    .date-cell { position:relative; min-width:0; width:auto; height:100%; aspect-ratio:1; justify-self:center; padding:0; border:0; background:transparent; color:#c4e1d4; font:7px "Press Start 2P",monospace; cursor:pointer; perspective:420px; }
+
+    .date-cell:focus-visible { outline:2px dashed #fff0cf; outline-offset:2px; }
+
+    .date-card-inner { position:absolute; inset:0; transform-style:preserve-3d; transition:transform .48s cubic-bezier(.2,.75,.25,1); }
+
+    .date-cell:hover .date-card-inner,.date-cell:focus-visible .date-card-inner { transform:rotateY(180deg); }
+
+    .date-face { position:absolute; inset:0; display:grid; place-items:center; border:2px solid #6d9f90; background:#14221b; color:#c4e1d4; backface-visibility:hidden; box-shadow:2px 2px 0 #030705; text-shadow:2px 2px #07130c; }
+
+    .date-face-back { transform:rotateY(180deg); border-color:#8bb6a5; color:#a8d7c9; grid-template-rows:1fr auto 1fr; font-size:6px; }
+
+    .date-back-number { align-self:end; }
+
+    .date-back-label { align-self:start; font:4px/1.4 "Orbitron","Arial",sans-serif; letter-spacing:.08em; }
+
+    .date-cell.today .date-face { color:#9ed9e8; border-color:#75bccc; text-shadow:2px 2px #18333a; }
+
+    .date-cell.today .date-face-back { color:#a8d7e8; }
+
+    .date-cell.empty { background:transparent; cursor:default; }
+
+    .date-cell.has-note .date-face { border-color:#f0bd6c; box-shadow:inset 0 0 0 1px rgba(255,226,160,.72),0 0 0 1px rgba(240,189,108,.72),0 0 9px 2px rgba(240,189,108,.62),2px 2px 0 #030705; }
+
+    @media(prefers-reduced-motion:reduce) {
+
+      .date-card-inner { transition:none; }
+
+    }
+
+    .archive-list { height:calc(100% - 30px); overflow:auto; padding:4px; }
+
+    .archive-item { width:100%; margin:4px 0; padding:7px; text-align:left; border:0; border-bottom:1px solid rgba(207,220,177,.24); background:transparent; color:#e0e5cf; font:6px/1.6 "Press Start 2P",monospace; cursor:pointer; }
+
+    .archive-item:hover { color:#efbd79; background:rgba(255,255,255,.05); }
+
+    .day-view { position:absolute; inset:0; display:none; z-index:4; padding:0; perspective:900px; background:#020403; }
+
+    .day-view.open { display:grid; place-items:center; }
+
+    .day-card { width:100%; height:100%; padding:10px 12px; display:flex; flex-direction:column; gap:7px; border:0; border-radius:0; background:#020403; color:#b7e99f; box-shadow:inset 0 0 0 2px #1d3825; transform-origin:center; animation:flip-card .52s steps(6,end) both; }
+
+    @keyframes flip-card { from { opacity:0; transform:rotateX(-78deg) translateY(-18px) scale(.92); } to { opacity:1; transform:rotateX(0) translateY(0) scale(1); } }
+
+    .day-card-head { display:flex; align-items:center; justify-content:space-between; padding:3px 2px 8px; border-bottom:1px solid #31563b; color:#85b77b; font-size:6px; }
+
+    .day-toolbar { display:flex; align-items:center; gap:6px; }
+
+    .day-toolbar button { display:grid; place-items:center; width:27px; height:25px; padding:0; border:1px solid #659267; background:#101610; color:#c6edaa; font:14px/1 "Press Start 2P",monospace; cursor:pointer; box-shadow:2px 2px 0 #071109; }
+
+    .day-toolbar button:hover { color:#101610; background:#a8d7c9; }
+
+    .day-toolbar #saveDay { color:#efffc8; border-color:#a6d486; background:#23442b; font-size:17px; }
+
+    .day-toolbar #saveDay:hover { background:#a8d7c9; color:#101610; box-shadow:0 0 10px rgba(168,215,201,.55); }
+
+    .day-number { font:16px/1.4 "Press Start 2P",monospace; color:#bde998; }
+
+    .day-prompt { font-size:6px; line-height:1.8; color:#6f9a70; }
+
+    #dayCanvas { flex:1; min-height:55px; width:100%; display:block; background:#020403; border:1px dashed #28462e; touch-action:none; cursor:crosshair; image-rendering:pixelated; }
+
+    #dayStatus { min-height:10px; color:#9ed58c; font-size:6px; }
+
+    .pixel-button { color:#c6edaa; border:1px solid #659267; background:#19371f; padding:8px 12px; box-shadow:2px 2px 0 #071109; }
+
+    .archive-thumb { width:50px; height:32px; margin:0 6px 0 0; vertical-align:middle; object-fit:contain; background:#020403; border:1px solid #658a63; image-rendering:pixelated; }
+
+    #cursorSpark { position:fixed; z-index:9; inset:0; overflow:hidden; pointer-events:none; }
+
+    .spark { position:absolute; width:4px; height:4px; background:#dcffad; box-shadow:0 0 7px 2px rgba(198,255,150,.7); image-rendering:pixelated; animation:spark-out .48s steps(4,end) forwards; }
+
+    @keyframes spark-out { to { opacity:0; transform:translate(var(--dx),var(--dy)) scale(.25); } }
+
+    #memo button:focus-visible { outline:2px dashed #fff0cf; outline-offset:2px; }
+
+    @media(max-width:600px) {
+
+      .desktop-icons { gap:7px; padding:10px 8px; }
+
+      .app-icon { width:30px; height:34px; }
+
+      .calendar-grid { gap:2px; }
+
+      .date-cell { font-size:6px; }
+
+      .day-card { padding:7px; gap:5px; }
+
+    }
+
+  
+/* Oversized floating pixel Rolodex */
+#rolodexOverlay{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(1,8,5,.75);backdrop-filter:blur(3px);font-family:"Courier New",monospace;color:#c6e6cf}
+#rolodexOverlay.open{display:flex}
+.rolodex{position:relative;width:min(880px,94vw);height:min(760px,92vh);display:flex;flex-direction:column;filter:drop-shadow(12px 15px 0 #020805)}
+.rolo-bar{flex:none;display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border:3px solid #b4ddc7;background:#12251a;font:700 13px monospace;letter-spacing:2px}
+.rolo-bar button,.rolo-actions button,.rolo-nav button{cursor:pointer;background:#172d20;color:#d9f2db;border:2px solid #91bba4;padding:7px 12px;font:700 12px monospace;box-shadow:3px 3px 0 #030a06}
+.rolo-bar button:hover,.rolo-actions button:hover,.rolo-nav button:hover{background:#9bc9aa;color:#09170e}
+.rolo-tabs{flex:none;height:112px;position:relative;margin:16px 35px -2px;overflow:hidden}
+.rolo-tab{position:absolute;left:var(--x);top:var(--y);height:46px;width:29%;border:3px solid #0a1a11;background:#a9c7b2;color:#102318;clip-path:polygon(0 0,68% 0,77% 20%,100% 20%,100% 100%,0 100%);text-align:left;padding:8px 12px;cursor:pointer;font:700 12px monospace;white-space:nowrap;box-shadow:3px 3px #08160e}
+.rolo-tab.active{background:#e0e7ce;color:#08170e}
+.rolo-sheet{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;border:4px solid #0b1a10;background:#dce4d1;color:#142519;padding:22px 30px;box-shadow:inset 0 0 0 4px #9ab7a1}
+.rolo-sheet:before{content:"";pointer-events:none;position:absolute;inset:12px;border:1px dashed #7c9c85}
+.rolo-head{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:3px solid #15271b;padding-bottom:12px}
+.rolo-head strong{font:700 clamp(18px,3vw,30px) monospace;letter-spacing:3px}
+.rolo-head small{font:11px monospace}
+.rolo-meta{position:relative;display:flex;gap:10px;align-items:center;margin:16px 0 8px;font:700 11px monospace}
+.rolo-meta input{flex:1;min-width:0;background:transparent;border:0;border-bottom:2px solid #678773;padding:7px;color:#13261a;font:700 17px monospace;outline:none}
+#roloText{position:relative;flex:1;min-height:0;width:100%;resize:none;background:repeating-linear-gradient(transparent 0,transparent 29px,#b8c9b8 30px);background-size:100% 30px;border:0;outline:0;color:#14291b;font:17px/30px monospace;padding:4px 0}
+.rolo-actions{position:relative;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.rolo-actions button{font-size:11px}.rolo-actions span{margin-left:auto;font:11px monospace}
+.rolo-base{height:56px;flex:none;margin:0 8px;background:#2b4733;border:4px solid #a4c8af;clip-path:polygon(0 0,100% 0,96% 100%,4% 100%);display:flex;align-items:center;justify-content:center}
+.rolo-nav{display:flex;gap:16px}.rolo-nav button{padding:5px 22px}
+@media(max-width:600px){.rolodex{height:92vh}.rolo-tabs{margin:8px 10px -2px;height:100px}.rolo-tab{width:38%;font-size:10px}.rolo-sheet{padding:18px 17px}.rolo-head small{display:none}.rolo-meta input{font-size:13px}#roloText{font-size:14px}}
+
+
+/* Inverted monochrome pixel stationery: white card / black electronic text */
+#rolodexOverlay{background:rgba(0,0,0,.78);color:#111;backdrop-filter:blur(2px)}
+.rolodex{filter:drop-shadow(12px 14px 0 #000)}
+.rolo-bar{background:#f8f8f3;color:#050505;border:3px solid #050505;box-shadow:inset 0 0 0 3px #fff;font-family:"Courier New",monospace}
+.rolo-bar button,.rolo-actions button,.rolo-nav button{background:#fff;color:#050505;border:2px solid #050505;box-shadow:3px 3px 0 #050505;border-radius:0;font-family:"Courier New",monospace}
+.rolo-bar button:hover,.rolo-actions button:hover,.rolo-nav button:hover{background:#050505;color:#fff}
+.rolo-tabs{height:122px;margin-bottom:-3px}
+.rolo-tab{background:#f5f5f0;color:#050505;border:3px solid #050505;box-shadow:4px 4px 0 #050505;font-family:"Courier New",monospace;letter-spacing:1px}
+.rolo-tab.active{background:#050505;color:#fff;border-color:#050505}
+.rolo-sheet{background:#fff;color:#050505;border:4px solid #050505;box-shadow:inset 0 0 0 4px #fff}
+.rolo-sheet:before{border:1px dashed #999}
+.rolo-head{border-bottom:3px solid #050505}
+.rolo-head strong{font-family:"Courier New",monospace}
+.rolo-meta{color:#111}
+.rolo-meta input{color:#050505;border-bottom:2px solid #050505}
+#roloText{color:#050505;background:repeating-linear-gradient(transparent 0,transparent 29px,#ddd 30px);background-size:100% 30px;caret-color:#000}
+.rolo-base{background:#f6f6f1;border:4px solid #050505}
+#roloStatus{color:#111}
+.rolo-bar,.rolo-tab,.rolo-sheet,.rolo-base,.rolo-actions button{image-rendering:pixelated}
+
+</style>
+
+</head>
+
+<body>
+
+  <div id="cursorSpark" aria-hidden="true"></div>
+
+  <section id="memo" aria-label="电脑桌面">
+
+    <div class="screen-shell">
+
+      <div class="desktop-page" id="desktopPage">
+
+        <div class="desktop-icons">
+<button class="app-icon" id="openRolodex" type="button" title="文字档案" aria-label="打开文字档案"><span class="app-glyph"><svg viewBox="0 0 32 32" shape-rendering="crispEdges"><path fill="#a8d7c9" d="M3 8h26v20H3zM6 4h13l4 5H6z"/><path fill="#183326" d="M7 13h18v2H7zm0 5h18v2H7zm0 5h12v2H7z"/></svg></span></button>
+
+          <button class="app-icon" id="openCalendar" type="button" aria-label="打开日历应用" title="日历"><span class="app-glyph"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#b8e5bc" d="M6 4h4v3h12V4h4v3h3v22H3V7h3z"/><path fill="#ef9877" d="M3 9h26v5H3z"/><path fill="#102019" d="M6 15h20v11H6z"/><path fill="#a7d4b3" d="M8 17h4v3H8zm7 0h4v3h-4zm7 0h4v3h-4zM8 22h4v3H8zm7 0h4v3h-4z"/></svg></span></button>
+
+          <button class="app-icon" id="openArchive" type="button" aria-label="打开记录档案" title="存档"><span class="app-glyph"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#b8e5bc" d="M4 11h24v17H4zM2 6h28v7H2z"/><path fill="#69a890" d="M4 8h24v4H4z"/><path fill="#102019" d="M8 16h16v2H8zm0 5h16v2H8zm0 5h10v2H8z"/><path fill="#d9e8c7" d="M7 3h4v4H7zm14 0h4v4h-4z"/></svg></span></button>
+
+        </div>
+
+      </div>
+
+      <div class="app-window" id="calendarApp">
+
+        <div class="window-title"><span>CALENDAR.EXE</span><span class="window-controls">_ □ ×</span></div>
+
+        <div class="app-topbar"><button id="calendarBack" type="button" aria-label="返回桌面">↶</button><button id="prevMonth" type="button" aria-label="上个月">◀</button><span id="monthLabel">2026.10</span><button id="nextMonth" type="button" aria-label="下个月">▶</button></div>
+
+        <div class="calendar-view"><div class="weekdays"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="calendar-grid" id="calendarGrid"></div></div>
+
+      </div>
+
+      <div class="app-window" id="archiveApp">
+
+        <div class="app-topbar"><button id="archiveBack" type="button" aria-label="返回桌面">↶</button><span></span><span>▣</span></div>
+
+        <div class="archive-list" id="archiveList"></div>
+
+      </div>
+
+      <div class="day-view" id="dayView">
+
+        <div class="day-card" id="dayCard">
+
+          <div class="day-card-head">
+
+            <div class="day-toolbar">
+
+              <button id="dayBack" type="button" aria-label="返回上一步：日历" title="返回日历">←</button>
+
+              <button class="pixel-button" id="clearDay" type="button" aria-label="删除记录并重新画" title="清除 / 重新画">×</button>
+
+              <button class="pixel-button" id="saveDay" type="button" aria-label="保存记录" title="保存">+</button>
+
+            </div>
+
+            <span>▱</span>
+
+          </div>
+
+          <div class="day-number" id="dayNumber">01</div>
+
+          <div class="day-prompt" id="dayPrompt">2026 / 10</div>
+
+          <canvas id="dayCanvas" width="900" height="520" aria-label="手写记录区"></canvas>
+
+          <div id="dayStatus" aria-live="polite"></div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <div id="rolodexOverlay" aria-hidden="true"><section class="rolodex" role="dialog" aria-modal="true" aria-label="像素文字档案"><header class="rolo-bar"><span>▣ MEMO.EXE / PIXEL FILES</span><button id="roloClose" type="button">[ X ]</button></header><div class="rolo-tabs" id="roloTabs"></div><div class="rolo-sheet"><div class="rolo-head"><strong>INDEX / 001</strong><small>PERSONAL MEMO SYSTEM · BLACK / WHITE</small></div><label class="rolo-meta">TITLE <input id="roloTitle" maxlength="100" placeholder="输入记录标题..."></label><textarea id="roloText" placeholder="在这里写备忘录，内容将保存在此浏览器..." spellcheck="false"></textarea><footer class="rolo-actions"><button id="roloNew">+ NEW CARD</button><button id="roloSave">▣ SAVE</button><button id="roloDelete">× DELETE</button><span id="roloStatus">READY</span></footer></div><div class="rolo-base"><div class="rolo-nav"><button id="roloPrev">◀ PREV</button><button id="roloNext">NEXT ▶</button></div></div></section></div>
+<div class="scroll-hint" id="scrollHint" aria-hidden="true">
+
+    <span class="scroll-hint-text" id="scrollHintText"></span>
+
+  </div>
+
+  <script src="sketch.js"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101923">
+  <title>声画</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/p5.party-0.16.0.js"></script>
+  <script defer src="art.js"></script>
+  <script defer src="sound.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <h1>声画<span>声控艺术</span></h1>
+      <button class="room-chip" id="room-chip" type="button"><i></i><span id="presence">单人</span></button>
+    </header>
+
+    <button class="artwork" id="open-art" type="button" aria-label="选择艺术作品">
+      <canvas id="art-canvas" aria-hidden="true"></canvas>
+      <div class="art-top"><span class="art-pick">点画面换作品</span><span class="art-icon" aria-hidden="true">◈</span></div>
+      <div class="art-caption"><span id="artist">文森特·梵高</span><strong id="art-title">星月夜</strong></div>
+    </button>
+
+    <section class="status-panel" aria-label="声音和速度">
+      <div class="source-summary">
+        <button class="play" id="play-toggle" type="button" aria-label="播放示例音乐" title="播放示例音乐">▶</button>
+        <div class="source-text"><span>当前音源</span><strong id="source-name">未选择</strong></div>
+        <button id="open-sound" class="quiet-button" type="button">选音源</button>
+      </div>
+      <div class="metrics"><div class="volume"><div class="metric-label"><span id="level-label">音量</span><output id="level-value">0%</output></div><div id="meter" class="meter" role="meter" aria-labelledby="level-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="level-fill"></div></div></div><div class="speed"><span>动效速度</span><output id="speed-value">0.35×</output></div></div>
+    </section>
+    <p class="notice" id="notice" role="status"></p>
+  </main>
+
+  <dialog id="art-dialog" aria-labelledby="art-heading">
+    <div class="sheet-head"><h2 id="art-heading">选择艺术作品</h2><button class="close" data-close type="button" aria-label="关闭">×</button></div>
+    <div class="art-list" id="art-list"></div>
+  </dialog>
+
+  <dialog id="sound-dialog" aria-labelledby="sound-heading">
+    <div class="sheet-head"><h2 id="sound-heading">选择音源</h2><button class="close" data-close type="button" aria-label="关闭">×</button></div>
+    <div class="sound-types">
+      <button class="choice" id="live" type="button"><span class="choice-icon" aria-hidden="true">◉</span><span><b>现场声音</b><small>用麦克风感应你周围的声音</small></span></button>
+      <button class="choice" id="file-pick" type="button"><span class="choice-icon" aria-hidden="true">♫</span><span><b>本机音乐</b><small>选择手机或电脑里的音频文件</small></span></button>
+      <input id="audio-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" hidden>
+    </div>
+    <h3>试播音乐</h3>
+    <div id="tracks" class="tracks"></div>
+    <p id="sound-status" class="sheet-info" role="status" hidden></p>
+    <section class="voice-box" aria-label="ml5 语音指令">
+      <button id="voice" type="button" class="quiet-button" aria-pressed="false">开启语音指令</button>
+      <p id="voice-status">ml5.js 识别英文 <b>go</b> 和 <b>stop</b>，控制画面流动。</p>
+    </section>
+  </dialog>
+
+  <dialog id="room-dialog" aria-labelledby="room-heading">
+    <div class="sheet-head"><h2 id="room-heading">声音房间</h2><button class="close" data-close type="button" aria-label="关闭">×</button></div>
+    <form id="room-form">
+      <label for="room-code">房间码</label>
+      <div class="room-row"><input id="room-code" type="text" maxlength="16" autocomplete="off" spellcheck="false" autocapitalize="none"><button id="room-action" class="action" type="submit">加入</button></div>
+    </form>
+    <p class="sheet-info" id="room-status" role="status">用相同房间码加入。同一房间的画面按最响的音量加速，房间只交换音量数值。</p>
+    <button id="copy-room" class="quiet-button" type="button" hidden>复制房间码</button>
+  </dialog>
+</body>
+</html>
