@@ -17,31 +17,69 @@
         -webkit-touch-callout: none;
         font-family: sans-serif;
       }
-      /* 왼쪽 메뉴 */
+      /* 왼쪽 메뉴 - 기본 숨김 */
       #menu {
         position: fixed;
         top: 0;
-        left: 0;
+        left: -100px;
         width: 100px;
         height: 100%;
         padding: 20px;
         box-sizing: border-box;
         background: #fff;
+        border-right: 1px solid #ccc;
+        transition: left 0.3s ease;
+        z-index: 1000;
+        overflow-y: auto;
+      }
+      #menu.visible {
+        left: 0;
       }
       #menu a {
         display: block;
         margin-bottom: 10px;
         cursor: pointer;
         color: blue;
+        font-size: 11px;
+        word-break: break-word;
       }
-      /* iframe 영역: 메뉴(100px)를 뺀 나머지 화면 전체 */
+      /* 메뉴 토글 버튼 */
+      #menuToggle {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        width: 30px;
+        height: 30px;
+        background: rgba(0,0,0,0.7);
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 18px;
+        z-index: 1001;
+        transition: left 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #menuToggle:hover {
+        background: rgba(0,0,0,0.9);
+      }
+      #menuToggle.hidden {
+        left: -50px;
+      }
+      /* iframe 영역: 처음엔 전체 화면 */
       #stage {
         position: fixed;
         top: 0;
         right: 0;
         bottom: 0;
-        left: 100px;
+        left: 0;
         overflow: hidden;
+        transition: left 0.3s ease;
+      }
+      #stage.menu-open {
+        left: 100px;
       }
       #viewer {
         display: block;
@@ -52,6 +90,7 @@
     </style>
   </head>
   <body>
+    <button id="menuToggle">☰</button>
     <div id="menu">
       <a onclick="loadHomework('Homework_template/Homework1')">Homework1</a>
       <a onclick="loadHomework('Homework_template/Homework2')">Homework2</a>
@@ -72,6 +111,26 @@
     </div>
 
     <script>
+      const menu = document.getElementById('menu');
+      const menuToggle = document.getElementById('menuToggle');
+      const stage = document.getElementById('stage');
+
+      // 메뉴 토글 클릭
+      menuToggle.addEventListener('click', function() {
+        menu.classList.toggle('visible');
+        stage.classList.toggle('menu-open');
+      });
+
+      // 메뉴 항목 클릭 시 자동 닫기
+      document.querySelectorAll('#menu a').forEach(link => {
+        link.addEventListener('click', function() {
+          setTimeout(() => {
+            menu.classList.remove('visible');
+            stage.classList.remove('menu-open');
+          }, 100);
+        });
+      });
+
       // 메뉴 클릭 시 iframe에 해당 폴더의 index.html을 불러옴
       function loadHomework(folderName) {
         document.getElementById("viewer").src = folderName + "/index.html";
