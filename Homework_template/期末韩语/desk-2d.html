@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>우리의 밤 책상 · 2D</title>
+  <link rel="stylesheet" href="desk-2d.css">
+</head>
+<body>
+  <!-- 어두운 방과 삼각형 조명 · 黑暗房间与锥形灯光 -->
+  <main class="room">
+    <div class="lamp" aria-hidden="true"></div><div class="light-cone" aria-hidden="true"></div>
+    <header><p>우리의 작은 밤</p><h1>함께하는 책상 <span>· 我们的桌子</span></h1></header>
+    <div class="desk" aria-label="互动桌面">
+      <div class="wood-grain" aria-hidden="true"></div>
+      <div class="notebook" aria-hidden="true"><span>our<br>little<br>moments ✦</span></div>
+      <button class="object phone" data-game="phone" aria-label="家庭留言"><span>♡</span><small>가족 연락</small></button>
+      <button class="object record" data-game="wheel" aria-label="家庭任务抽卡"><span>✦</span><small>가족 미션</small></button>
+      <button class="object dice" data-game="dice" aria-label="骰子游戏"><span>⚄</span><small>주사위</small></button>
+      <div class="paper paper-one" aria-hidden="true">✧</div><div class="paper paper-two" aria-hidden="true">✧</div>
+      <button class="object bin" data-game="clean" aria-label="整理纸团"><span>▥</span><small>정리하기</small></button>
+    </div>
+    <p class="hint">물건을 눌러 함께 놀아요 · 点击桌上的物品</p>
+    <aside class="camera"><video id="camera-video" autoplay muted playsinline></video><button id="camera-toggle">카메라 켜기 · 打开摄像头</button><p id="camera-status" aria-live="polite"></p></aside>
+  </main>
+  <section id="game-screen" hidden aria-modal="true" role="dialog" aria-labelledby="game-title">
+    <div class="game-card"><button id="game-back">← 책상으로 · 返回桌面</button><h2 id="game-title"></h2><div id="game-content"></div></div>
+  </section>
+  <script src="desk-2d.js"></script>
+</body>
+</html>
