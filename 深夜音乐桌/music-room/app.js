@@ -34,7 +34,7 @@
   const clamp = (value) => Math.min(1, Math.max(0, value));
   const defaultVoiceText = '영어 go와 stop으로 그림의 움직임을 조절해요.';
   const defaultRoomText =
-    '같은 룸 코드로 입장하세요. 같은 방의 그림은 가장 큰 소리에 맞춰 빨라지고, 오직 볼륨 값만 공유됩니다.';
+    '같은 방에서 예제 음악과 메시지를 함께 나눠요. 개인 음악 파일은 공유되지 않아요.';
 
   function say(message) {
     notice.textContent = message;
@@ -156,16 +156,18 @@
       );
   }
 
-  async function chooseMusic(input) {
+  async function chooseMusic(input, remote = false, offset = 0) {
     const request = ++sourceRequest;
     stopVoice();
     say('음악을 준비하는 중…');
     chosenTrack = input instanceof File ? null : input;
     try {
-      const started = await audio.playMusic(input);
+      const started = await audio.playMusic(input, offset);
       if (request !== sourceRequest || !started) return;
       soundDialog.close();
       say('');
+      if(!remote && !(input instanceof File) && shared && roomPhase==='connected') publishMusic(input.id, 'play', 0);
+      if(!remote && input instanceof File && shared && roomPhase==='connected') say('개인 음악 파일은 다른 기기에 전송되지 않아요 · 本地音乐文件不会自动传给其他设备');
     } catch (error) {
       if (request === sourceRequest)
         say('이 음원을 재생할 수 없어요. MP3, WAV 또는 예제 음악을 사용해 주세요.');
@@ -233,6 +235,7 @@
   play.addEventListener('click', async () => {
     if (audio.active?.kind === 'music') {
       audio.pause();
+      if(shared&&chosenTrack&&audio.pausedMusic)publishMusic(chosenTrack.id,'pause',audio.pausedMusic.offset);
       say('음악이 일시정지됐어요.');
     } else if (audio.active?.kind === 'mic') {
       sourceRequest++;
@@ -242,6 +245,7 @@
     } else if (audio.pausedMusic) {
       try {
         await audio.resume();
+        if(shared&&chosenTrack&&audio.active)publishMusic(chosenTrack.id,'play',audio.active.offset);
         say('');
       } catch {
         say('음악을 계속 재생할 수 없어요.');
@@ -365,7 +369,29 @@
     people = 0;
   const seen = new Map();
   const seenMessages = new Map();
-  let messageSequence = 0, lastMessageAt = 0;
+  let messageSequence = 0, lastMessageAt = 0, lastMusicKey = '', pendingMusic = null;
+  function publishMusic(trackId, state, offset) {
+    const command={id:memberId,nonce:crypto.randomUUID(),trackId,state,offset,at:Date.now()};
+    shared.music=command;lastMusicKey=command.nonce;
+  }
+  async function applyRoomMusic(command){
+    const track=tracks.find(item=>item.id===command.trackId);if(!track)return;
+    const offset=Math.max(0,Number(command.offset)||0)+(command.state==='play'?Math.max(0,(Date.now()-command.at)/1000):0);
+    try{
+      if(!audio.context||audio.context.state!=='running'){
+        pendingMusic=command;
+        $('danmaku-status').textContent='함께 듣기를 눌러 주세요 · 请点击“加入一起听”开启同步音乐';
+        $('join-listening').hidden=false;return;
+      }
+      await chooseMusic(track,true,offset);
+      if(command.state==='pause')audio.pause();
+      refreshAudio();pendingMusic=null;$('join-listening').hidden=true;
+    }catch(error){console.error(error);pendingMusic=command;$('join-listening').hidden=false;}
+  }
+  $('join-listening').addEventListener('click',async()=>{
+    try{await audio.prepare();if(pendingMusic)await applyRoomMusic(pendingMusic);}
+    catch{ $('danmaku-status').textContent='오디오를 켤 수 없어요 · 无法开启音频'; }
+  });
   function showMessage(message) {
     const bubble = document.createElement('span');
     bubble.className = 'danmaku-item';
@@ -378,13 +404,16 @@
     event.preventDefault();
     const message = $('danmaku-input').value.trim();
     if (!message) return;
-    if (!shared || roomPhase !== 'connected') { $('danmaku-status').textContent = '먼저 같은 방에 입장해 주세요 · 请先加入相同房间'; return; }
     if (Date.now() - lastMessageAt < 1000) { $('danmaku-status').textContent = '잠시 후 다시 보내 주세요 · 请稍等再发送'; return; }
     lastMessageAt = Date.now();
-    shared.danmaku = { id: memberId, sequence: ++messageSequence, text: message, time: lastMessageAt };
     showMessage(message);
     $('danmaku-input').value = '';
-    $('danmaku-status').textContent = '전송했어요 · 已发送';
+    if (!shared || roomPhase !== 'connected') { $('danmaku-status').textContent = '혼자 보기 · 仅自己可见；加入相同房间后才能一起聊天'; return; }
+    const item={ id: memberId, sequence: ++messageSequence, text: message };
+    try{
+      shared.messages=[...(Array.isArray(shared.messages)?shared.messages:[]),item].slice(-20);
+      $('danmaku-status').textContent = '전송했어요 · 已发送';
+    }catch(error){console.error(error);$('danmaku-status').textContent='전송 실패 · 发送失败，请检查房间连接';}
   });
   function updateRoom(now, local) {
     if (!shared) {
@@ -400,12 +429,15 @@
     remoteLevel = 0;
     const present = new Set(),
       guests = room.guestShareds;
+    let newestMusic=shared.music||null;
     for (const guest of guests) {
-      const message = guest?.danmaku;
-      if (message && message.id !== memberId && typeof message.id === 'string' && Number.isSafeInteger(message.sequence) && typeof message.text === 'string' && message.text.length <= 60 && Number.isFinite(message.time) && Math.abs(Date.now() - message.time) < 15000 && seenMessages.get(message.id) !== message.sequence) {
-        seenMessages.set(message.id, message.sequence);
-        showMessage(message.text);
+      for(const message of Array.isArray(guest?.messages)?guest.messages:[]){
+        if(message?.id===memberId||typeof message?.id!=='string'||!Number.isSafeInteger(message.sequence)||typeof message.text!=='string'||message.text.length>60)continue;
+        const last=seenMessages.get(message.id)||0;
+        if(message.sequence>last){seenMessages.set(message.id,message.sequence);showMessage(message.text);}
       }
+      const music=guest?.music;
+      if(music&&typeof music.nonce==='string'&&Number.isFinite(music.at)&&['play','pause'].includes(music.state)&&tracks.some(t=>t.id===music.trackId)&&(!newestMusic||music.at>newestMusic.at||(music.at===newestMusic.at&&music.nonce>newestMusic.nonce)))newestMusic=music;
       const value = guest?.volume;
       if (
         !value ||
@@ -422,6 +454,7 @@
       const peer = seen.get(value.id);
       if (now - peer.at < 1500) remoteLevel = Math.max(remoteLevel, peer.level);
     }
+    if(newestMusic&&newestMusic.nonce!==lastMusicKey){lastMusicKey=newestMusic.nonce;applyRoomMusic(newestMusic);}
     for (const id of seen.keys()) if (!present.has(id)) seen.delete(id);
     const count = Math.max(1, guests.length);
     if (count !== people) {
@@ -436,6 +469,7 @@
     remoteLevel = 0;
     seen.clear();
     seenMessages.clear();
+    lastMusicKey='';pendingMusic=null;$('join-listening').hidden=true;
     people = 0;
     try {
       connection?.disconnect();
@@ -461,6 +495,7 @@
       roomStatus.textContent = '룸 코드는 3–16자의 영문, 숫자, 하이픈 또는 밑줄로 입력해 주세요.';
       return;
     }
+    audio.prepare().catch(()=>{});
     roomPhase = 'connecting';
     roomSubmit.disabled = roomInput.disabled = true;
     roomStatus.textContent = 'p5.party에 연결하는 중…';
@@ -474,7 +509,7 @@
       await timeout(connection.whenConnected, 12000);
       const record = connection.myGuestRecord;
       await timeout(record.whenLoaded, 6000);
-      await timeout(record.initData({ volume: { id: memberId, sequence: 0, value: 0 } }), 6000);
+      await timeout(record.initData({ volume: { id: memberId, sequence: 0, value: 0 }, messages:[], music:null }), 6000);
       if (room !== connection) return;
       shared = record.shared;
       roomPhase = 'connected';

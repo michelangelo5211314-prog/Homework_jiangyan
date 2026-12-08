@@ -1,66 +1,36 @@
 (() => {
-  const video = document.getElementById('hand-video');
-  const canvas = document.getElementById('hand-overlay');
-  const ctx = canvas.getContext('2d');
-  const status = document.getElementById('hand-status');
-  const retry = document.getElementById('hand-retry');
-  const links = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
-  let stream, model, active=false, starting=false, baseline=null, smooth=null;
-  let ml5Loading=null;
-  function loadML5(){
-    if(window.ml5)return Promise.resolve();
-    if(!ml5Loading)ml5Loading=new Promise((resolve,reject)=>{
-      const script=document.createElement('script');script.src='https://unpkg.com/ml5@1/dist/ml5.min.js';
-      script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('手势模型加载失败，请检查网络'));};document.head.append(script);
-    }).catch(error=>{ml5Loading=null;throw error;});
-    return ml5Loading;
-  }
+  const video=document.getElementById('hand-video'),canvas=document.getElementById('hand-overlay'),ctx=canvas.getContext('2d');
+  const button=document.getElementById('lantern-camera-toggle'),view=document.getElementById('lantern-camera-view'),status=document.getElementById('hand-status');
+  const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+  let stream=null,model=null,active=false,loading=false,token=0,heartFrames=0,heartLatched=false,watchdog=null;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-  function draw(hands){
-    canvas.width=video.videoWidth||640;canvas.height=video.videoHeight||480;
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    const points=hands[0]?.keypoints||[];
-    ctx.strokeStyle='#78ef88';ctx.lineWidth=Math.max(2,canvas.width/250);
-    for(const [a,b] of links){if(!points[a]||!points[b])continue;ctx.beginPath();ctx.moveTo(points[a].x,points[a].y);ctx.lineTo(points[b].x,points[b].y);ctx.stroke();}
-    ctx.fillStyle='#ff655f';for(const p of points){ctx.beginPath();ctx.arc(p.x,p.y,Math.max(3,canvas.width/120),0,Math.PI*2);ctx.fill();}
-    const hand=hands.length===1?hands[0]:null, p=hand?.keypoints;
-    if(!p||p.length<21){baseline=smooth=null;status.textContent=hands.length>1?'한 손만 보여 주세요 · 请只出示一只手':'손을 보여 주세요 · 请将手放入画面';return;}
-    const palm=distance(p[0],p[9]);
-    if(palm<15){baseline=smooth=null;status.textContent='손을 가까이 보여 주세요 · 请把手靠近摄像头';return;}
-    const gap=distance(p[4],p[8])/palm;
-    smooth=smooth===null?gap:smooth*.7+gap*.3;
-    if(baseline===null)baseline=smooth;
-    const change=smooth-baseline;
-    if(Math.abs(change)>.12){window.dispatchEvent(new CustomEvent('lantern-zoom',{detail:change>0?1:-1}));baseline=smooth;status.textContent=change>0?'손가락 벌리기 · 放大':'손가락 모으기 · 缩小';}
-    else status.textContent='손 인식 중 · 已识别手部';
+  function stop(){token++;active=false;clearTimeout(watchdog);if(model?.detectStop)try{model.detectStop()}catch{}model=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;view.hidden=true;ctx.clearRect(0,0,canvas.width,canvas.height);heartFrames=0;heartLatched=false;button.disabled=false;button.textContent='카메라 켜기 · 开启摄像头';}
+  function receive(hands){
+    clearTimeout(watchdog);watchdog=null;hands=Array.isArray(hands)?hands.filter(h=>h?.keypoints?.length>=21&&(!Number.isFinite(h.confidence)||h.confidence>=.75)):[];
+    canvas.width=video.videoWidth||640;canvas.height=video.videoHeight||480;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.strokeStyle='#ff4040';ctx.fillStyle='#41ff42';ctx.lineWidth=3;
+    for(const hand of hands){const p=hand.keypoints;for(const [a,b] of links){if(!p[a]||!p[b])continue;ctx.beginPath();ctx.moveTo(p[a].x,p[a].y);ctx.lineTo(p[b].x,p[b].y);ctx.stroke();}for(const point of p){ctx.beginPath();ctx.arc(point.x,point.y,4,0,Math.PI*2);ctx.fill();}}
+    if(hands.length!==2){heartFrames=0;heartLatched=false;status.textContent=hands.length?'두 손을 보여 주세요 · 请将双手放进画面':'손을 찾지 못했어요 · 未识别到手';return;}
+    const a=hands[0].keypoints,b=hands[1].keypoints,scale=(distance(a[0],a[9])+distance(b[0],b[9]))/2;
+    if(scale<15){heartFrames=0;heartLatched=false;status.textContent='손을 가까이 보여 주세요 · 请把双手靠近摄像头';return;}
+    const thumbs=distance(a[4],b[4]),indexes=distance(a[8],b[8]);
+    const top=(a[8].y+b[8].y)/2,bottom=(a[4].y+b[4].y)/2;
+    const isHeart=thumbs<scale*.8&&indexes<scale*.8&&(bottom-top)>scale*.35&&distance(a[9],b[9])>scale*.55;
+    if(isHeart){heartFrames++;if(heartFrames>=3&&!heartLatched){heartLatched=true;window.dispatchEvent(new Event('lantern-heart-send'));status.textContent='하트 인식! · 比心成功！';}}
+    else{heartFrames=0;heartLatched=false;status.textContent='두 손으로 하트를 만들어 주세요 · 请用双手比心';}
   }
-  async function detect(){
-    while(active){
-      try{const hands=await model.detect(video);if(!active)break;draw(hands||[]);await new Promise(resolve=>requestAnimationFrame(resolve));}
-      catch(error){console.error(error);status.textContent='인식 오류 · 识别失败：'+(error.message||'请重试');retry.hidden=false;active=false;}
-    }
-  }
-  async function start(){
-    if(starting||active)return;starting=true;retry.hidden=true;
+  async function load(){if(window.ml5)return window.ml5;await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/ml5@1.4.0/dist/ml5.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('ml5 로딩 실패 · ml5 加载失败'));document.head.append(script);});if(!window.ml5)throw Error('ml5 로딩 실패 · ml5 加载失败');return window.ml5;}
+  button.addEventListener('click',async()=>{
+    if(active||(loading&&stream)){stop();status.textContent='카메라 꺼짐 · 摄像头已关闭';return;}if(loading)return;loading=true;button.disabled=true;const run=++token;
     try{
-      if(!navigator.mediaDevices?.getUserMedia)throw new Error('请使用 localhost 或 HTTPS 打开并允许摄像头');
-      if(stream)stream.getTracks().forEach(track=>track.stop());
-      status.textContent='카메라 연결 중 · 正在连接摄像头';
-      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
-      video.srcObject=stream;await video.play();
-      status.textContent='손 모델 로딩 중 · 手部模型加载中';
-      await loadML5();
-      if(!model){model=ml5.handPose({maxHands:2});if(model.ready)await model.ready;}
-      active=true;detect();
-    }catch(error){
-      console.error(error);if(stream)stream.getTracks().forEach(track=>track.stop());stream=null;video.srcObject=null;model=null;
-      const reasons={NotAllowedError:'摄像头权限未允许',NotFoundError:'没有找到摄像头',NotReadableError:'摄像头可能正被其他程序占用',OverconstrainedError:'摄像头不支持当前设置',SecurityError:'浏览器阻止摄像头访问'};
-      status.textContent='시작 실패 · 启动失败：'+(reasons[error.name]||error.message||'请检查网络和摄像头权限');retry.hidden=false;
-    }
-    finally{starting=false;}
-  }
-  retry.addEventListener('click',start);
-  addEventListener('pagehide',()=>{active=false;if(stream)stream.getTracks().forEach(track=>track.stop());});
-  if(document.getElementById('lantern-room-overlay'))addEventListener('lantern-joined',start);
-  else start();
+      if(!navigator.mediaDevices?.getUserMedia)throw Error('HTTPS 또는 localhost로 열어 주세요 · 请通过 HTTPS 或 localhost 打开');
+      status.textContent='카메라 연결 중 · 摄像头连接中';const acquired=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});if(run!==token){acquired.getTracks().forEach(t=>t.stop());return;}stream=acquired;video.srcObject=stream;await video.play();if(run!==token)return;view.hidden=false;button.disabled=false;button.textContent='카메라 끄기 · 关闭摄像头';
+      status.textContent='손 모델 로딩 중 · 手部模型加载中';const ml=await load();if(run!==token)return;if(ml.tf?.setBackend){const ok=await ml.tf.setBackend('cpu');if(!ok)throw Error('CPU 손 인식 시작 실패');await ml.tf.ready();}if(run!==token)return;
+      const loaded=await ml.handPose({maxHands:2,flipped:false,runtime:'tfjs',modelType:'lite'});if(loaded.ready)await loaded.ready;if(run!==token)return;model=loaded;active=true;status.textContent='손 인식 시작 중 · 正在启动识别';
+      watchdog=setTimeout(()=>{if(active){stop();status.textContent='손 인식 응답 없음 · 手部识别没有返回结果';}},20000);
+      if(typeof model.detect==='function'){const loop=async()=>{if(!active||run!==token)return;try{const result=await model.detect(video);if(active&&run===token){receive(result);setTimeout(loop,140);}}catch(error){stop();status.textContent='인식 실패 · 识别失败：'+error.message;}};loop();}
+      else if(typeof model.detectStart==='function')model.detectStart(video,hands=>{if(active&&run===token)receive(hands)});
+      else throw Error('손 인식 인터페이스가 없어요 · 手势识别接口不可用');
+    }catch(error){if(run===token){stop();status.textContent=error.name==='NotAllowedError'?'카메라 권한을 허용해 주세요 · 请允许摄像头权限':'시작 실패 · 启动失败：'+(error.message||'请检查摄像头和网络');}}finally{loading=false;button.disabled=false;}
+  });
+  addEventListener('pagehide',stop);
 })();

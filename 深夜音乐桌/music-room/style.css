@@ -177,16 +177,17 @@ h1 span {
   inset: 13px 13px auto;
   z-index: 1;
   display: flex;
-  justify-content: space-between;
-  align-items: start;
-  gap: 5px;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
   color: #fff8e6;
 }
 
 .art-pick,
 .art-icon {
-  background: #101925b8;
-  border: 1px solid #c1c9d276;
+  color: #ffe1a0;
+  background: #50361ed9;
+  border: 1px solid #e8c276aa;
   border-radius: 999px;
   backdrop-filter: blur(6px);
 }
@@ -198,10 +199,21 @@ h1 span {
 
 .art-icon {
   display: grid;
+  flex: none;
   place-items: center;
   width: 33px;
   height: 33px;
   font-size: 1.13rem;
+  animation: art-icon-breathe 3s ease-in-out infinite;
+}
+
+@keyframes art-icon-breathe {
+  0%, 100% { border-color: #e8c27688; box-shadow: 0 0 3px #ffcf7033; }
+  50% { border-color: #ffe3a6e6; box-shadow: 0 0 14px #ffc56e99; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art-icon { animation: none; }
 }
 
 .art-caption {

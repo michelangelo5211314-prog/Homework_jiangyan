@@ -2,8 +2,11 @@
 const ui={count:document.getElementById('count'),view:document.getElementById('view'),status:document.getElementById('status'),roll:document.getElementById('roll')};
 try {
 const T = window.THREE;
-const renderer = new T.WebGLRenderer({antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+if(!T)throw new Error('3D 라이브러리를 불러오지 못했어요 · 3D 组件未加载');
+let renderer;
+try{renderer=new T.WebGLRenderer({antialias:true,alpha:true});}
+catch(error){renderer=new T.WebGLRenderer({antialias:false,alpha:true});}
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));
 renderer.setSize(640,480,false);
 ui.view.append(renderer.domElement);
 const canvas=renderer.domElement, scene=new T.Scene(), table=new T.Group();
@@ -68,18 +71,18 @@ function build(){
     return die;
   });
 }
-function shake(power){
+function shake(power,volume=null){
   for(const die of dice){
     die.velocity.x+=power*(.6+Math.random()*.8);
     die.velocity.z+=(Math.random()-.5)*2;
-    die.velocity.y=2+Math.random()*3;
+    die.velocity.y=volume===null?2+Math.random()*3:2+Math.max(0,Math.min(1,volume))*4;
     die.spin.set((Math.random()-.5)*20,(Math.random()-.5)*20,(Math.random()-.5)*20);
   }
 }
-function start(){
+function start(volume=null){
   ui.roll.disabled=true;
-  ui.status.textContent='骰子滚动中…';
-  shake((Math.random()-.5)*8);
+  ui.status.textContent='주사위를 굴리는 중 · 骰子滚动中…';
+  shake((Math.random()-.5)*8,volume);
 }
 function release(){
   pointer=null;phase='rolling';until=performance.now()+1750;
@@ -156,5 +159,10 @@ renderer.setAnimationLoop(now=>{
 });
 window.resetDiceVisual=()=>{pointer=null;tilt=0;phase='ready';build();};
 window.rollDiceVisual=()=>{if(window.canRoll()&&phase==='ready'){start();release();}};
+window.rollDiceWithVolume=volume=>{if(!window.canRoll()||phase!=='ready')return false;start(volume);release();window.beginDiceDrag();return true;};
+window.beginGestureDice=()=>{if(!window.canRoll()||phase!=='ready')return false;phase='dragging';start();window.beginDiceDrag();return true;};
+window.moveGestureDice=()=>{if(phase==='dragging'&&pointer===null)shake((Math.random()-.5)*3);};
+window.endGestureDice=()=>{if(phase!=='dragging'||pointer!==null)return false;release();return true;};
 build();
-}catch(error){console.error(error);document.getElementById('status').textContent='3D 骰盘加载失败：'+error.message;}
+window.diceVisualReady=true;
+}catch(error){console.error(error);const message='3D 주사위판 로딩 실패 · 3D 骰盘加载失败：'+error.message;document.getElementById('status').textContent=message;const notice=document.createElement('p');notice.className='dice-error';notice.setAttribute('role','alert');notice.textContent=message;document.getElementById('view').append(notice);}

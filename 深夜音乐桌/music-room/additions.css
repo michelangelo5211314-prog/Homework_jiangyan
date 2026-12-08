@@ -1,10 +1,11 @@
-.desk-back{display:inline-block;margin:12px 0;color:#d9f1ff;background:#41789b;border:1px solid #b4e4fa;border-radius:14px;padding:9px 14px;text-decoration:none;font-size:15px}
+.desk-back{display:inline-block;margin:12px 0;color:#fff4df;background:#5b4332;border:1px solid #dfbc87;border-radius:14px;padding:9px 14px;text-decoration:none;font-size:15px}
 .track-nav{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}
 .track-nav button,.danmaku-form button{font:inherit;border:1px solid #7ca0b7;background:#243d50;color:#eef8ff;border-radius:12px;padding:8px 12px;cursor:pointer}
 .danmaku-form{display:flex;gap:8px;margin-top:12px}
 .danmaku-form input{font:inherit;flex:1;min-width:0;border:1px solid #7293aa;border-radius:12px;padding:9px 12px;color:#fff;background:#162938}
 .danmaku-layer{position:absolute;z-index:2;inset:0;overflow:hidden;pointer-events:none}
-.danmaku-item{position:absolute;right:100%;white-space:nowrap;color:white;text-shadow:0 2px 5px #000,0 0 8px #1b3c52;font-size:clamp(22px,5vw,30px);font-weight:700;animation:danmaku-drift 8s linear forwards}
-@keyframes danmaku-drift{to{transform:translateX(calc(100% + 100vw))}}
+.danmaku-item{position:absolute;left:0;display:block;white-space:nowrap;color:#fff;text-shadow:0 2px 5px #000,0 0 8px #1b3c52;font-size:clamp(22px,5vw,30px);font-weight:700;animation:danmaku-drift 8s linear forwards;will-change:transform,left}
+@keyframes danmaku-drift{from{left:0;transform:translateX(0)}to{left:100%;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.danmaku-item{animation-duration:12s}}
-.music-hand{margin:12px 0;color:#c8dce8;font-size:14px}.music-hand button{font:inherit;background:#243d50;color:#eef8ff;border:1px solid #7ca0b7;border-radius:12px;padding:8px 12px}.music-hand p{margin:6px 0}.music-hand-frame{width:160px;aspect-ratio:4/3;overflow:hidden;border-radius:12px;background:#101a22}.music-hand video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.music-hand{margin:12px 0;color:#c8dce8;font-size:14px}.music-hand button{font:inherit;background:#243d50;color:#eef8ff;border:1px solid #7ca0b7;border-radius:12px;padding:8px 12px}.music-hand p{margin:6px 0}.music-hand-frame{position:relative;width:160px;aspect-ratio:4/3;overflow:hidden;border-radius:12px;background:#101a22}.music-hand video,.music-hand canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}.music-hand canvas{pointer-events:none}
+.danmaku-item,.danmaku-form input,.danmaku-form button,#danmaku-status,.music-hand,.music-hand button,.music-hand p{font-family:'Jua','ZCOOL KuaiLe','Noto Sans KR','Microsoft YaHei',sans-serif}

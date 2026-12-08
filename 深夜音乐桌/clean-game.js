@@ -6,27 +6,33 @@ const video=el('video'), fog=el('fog'), effects=el('effects');
 const fogCtx=fog.getContext('2d'), ctx=effects.getContext('2d');
 let stream,model,hands=[],playing=false,detecting=false,player=0,total=4,score=0,scores=[],circles=[],popups=[],deadline=0,lastSpawn=0,previous=null,scoreTime=0,detectError='',cursor=null;
 const circleLifetime=2500;
+let detectionRun=0,detectionTimer=null,cameraPaused=false,pausedAt=0;
 
 // ml5의 손 랜드마크를 계속 받아옵니다. 持续接收 ml5 手部关键点。
 function detectHands(){
   if(!model||detecting)return;
-  detecting=true;
-  model.detectStart(video,results=>{hands=results||[];detectError='';});
+  detecting=true;const run=++detectionRun;let received=false;
+  detectionTimer=setTimeout(()=>{if(detecting&&run===detectionRun&&!received)detectError='손 인식 응답 없음 · 手部识别未返回结果';},20000);
+  const receive=results=>{if(run!==detectionRun)return;received=true;clearTimeout(detectionTimer);detectionTimer=null;hands=Array.isArray(results)?results.filter(hand=>hand?.keypoints?.length>=21&&(!Number.isFinite(hand.confidence)||hand.confidence>=.5)):[];detectError='';};
+  if(typeof model.detect==='function'){
+    const loop=async()=>{if(!detecting||run!==detectionRun)return;try{const result=await model.detect(video);if(detecting&&run===detectionRun){receive(result);setTimeout(loop,140);}}catch(error){if(run===detectionRun){detecting=false;detectError=error.message||'识别失败';}}};loop();
+  }else if(typeof model.detectStart==='function')model.detectStart(video,receive);
+  else{detecting=false;detectError='손 인식 인터페이스 없음 · 手势识别接口不可用';}
+}
+
+async function startCamera(){
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('请使用 localhost 或 HTTPS');
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+  video.srcObject=stream;await video.play();if(!window.ml5)throw new Error('ml5 加载失败');
+  // Match the official HandPose example: full model, raw camera coordinates.
+  model=await ml5.handPose({flipped:false,maxHands:2,modelType:'full'});if(model.ready)await model.ready;
 }
 
 // 카메라와 ml5는 명시적인 사용자 동작 후 시작합니다. 点击后请求摄像头并加载 ml5。
 el('start').onclick=async()=>{
   const button=el('start');button.disabled=true;el('error').textContent='';button.textContent='준비 중 · 正在准备';
   try{
-    if(!navigator.mediaDevices?.getUserMedia)throw new Error('secure');
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
-    video.srcObject=stream;await video.play();
-    if(!window.ml5)throw new Error('ml5 로딩 실패 · ml5 加载失败');
-    // 미리 학습된 손 모델을 사용합니다. 使用 ml5 预训练的手部模型。
-    model=await ml5.handPose({flipped:true,maxHands:2});
-    // 모델 준비가 끝난 뒤에만 인식합니다. 模型真正加载完成后再启动识别。
-    if(model.ready)await model.ready;
-    detectHands();
+    await startCamera();
     total=Number(el('players').value);scores=[];player=0;nextPlayer();
   }catch(error){
     console.error(error);if(stream)stream.getTracks().forEach(track=>track.stop());stream=null;
@@ -35,7 +41,7 @@ el('start').onclick=async()=>{
   }
 };
 function nextPlayer(){show('ready');el('ready-title').textContent=`${player+1}번째 선수 · 玩家 ${player+1}`;}
-el('begin').onclick=()=>{show('play');resize();paintFog();score=0;scoreTime=0;circles=[];popups=[];previous=null;cursor=null;
+el('begin').onclick=()=>{show('play');resize();paintFog();score=0;scoreTime=0;circles=[];popups=[];previous=null;cursor=null;cameraPaused=false;el('clean-camera-toggle').textContent='카메라 끄기 · 关闭摄像头';
   // 영상이 실제로 보인 뒤 인식을 시작합니다. 视频显示后再启动识别。
   if(!detecting)detectHands();
   deadline=performance.now()+60000;lastSpawn=0;playing=true;requestAnimationFrame(frame);};
@@ -84,7 +90,7 @@ function openHandPoints(){
     const palm=[0,5,9,13,17].map(i=>points[i]);
     const x=palm.reduce((sum,p)=>sum+p.x,0)/palm.length;
     const y=palm.reduce((sum,p)=>sum+p.y,0)/palm.length;
-    const center={x:x*scale+dx,y:y*scale+dy};
+    const center={x:(video.videoWidth-x)*scale+dx,y:y*scale+dy};
     return [{center,touch:[center]}];
   });
 }
@@ -94,10 +100,10 @@ function drawDetectedHands(){
   if(!video.videoWidth||!video.videoHeight)return;
   const scale=Math.max(innerWidth/video.videoWidth,innerHeight/video.videoHeight);
   const dx=(innerWidth-video.videoWidth*scale)/2,dy=(innerHeight-video.videoHeight*scale)/2;
-  // 빨간 관절과 초록 연결선. 红色关节点与绿色骨架线。
-  ctx.save();ctx.lineWidth=3;ctx.strokeStyle='#00e600';ctx.fillStyle='#ff2020';
+  // 흰색 관절과 연결선. 使用清晰的白色手部骨架。
+  ctx.save();ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.fillStyle='#fff';
   const paths=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]];
-  for(const hand of hands){const points=hand.keypoints||[];for(const path of paths){ctx.beginPath();path.forEach((index,i)=>{const p=points[index];if(!p)return;const x=p.x*scale+dx,y=p.y*scale+dy;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();}for(const p of points){ctx.beginPath();ctx.arc(p.x*scale+dx,p.y*scale+dy,5,0,Math.PI*2);ctx.fill();}}
+  for(const hand of hands){const points=hand.keypoints||[];for(const path of paths){ctx.beginPath();path.forEach((index,i)=>{const p=points[index];if(!p)return;const x=(video.videoWidth-p.x)*scale+dx,y=p.y*scale+dy;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();}for(const p of points){ctx.beginPath();ctx.arc((video.videoWidth-p.x)*scale+dx,p.y*scale+dy,5,0,Math.PI*2);ctx.fill();}}
   ctx.restore();
 }
 // 원 사이의 간격을 확보합니다. 随机生成时为圆圈保留间距，避免重叠。
@@ -114,13 +120,13 @@ function spawnCircle(now){
     }
   }
 }
-function frame(now){if(!playing)return;const remaining=Math.max(0,Math.ceil((deadline-now)/1000));el('timer').textContent=remaining;el('player-label').textContent=`선수 · 玩家 ${player+1}`;el('score').textContent=`${score} 점`;
+function frame(now){if(!playing)return;if(cameraPaused){requestAnimationFrame(frame);return;}const remaining=Math.max(0,Math.ceil((deadline-now)/1000));el('timer').textContent=remaining;el('player-label').textContent=`선수 · 玩家 ${player+1}`;el('score').textContent=`${score} 점`;
   // 지난 원은 충돌 검사 전에 제거하므로 놓치면 점수가 오르지 않습니다.
   // 先移除超时圆圈，错过不计分。
   circles=circles.filter(c=>now<c.expires);
   if(now<deadline&&now-lastSpawn>850&&circles.length<10){spawnCircle(now);lastSpawn=now;}
-  const openHands=openHandPoints(),hand=openHands[0]?.center;el('tracking').hidden=!!hand;
-  if(!hand)el('tracking').textContent=detectError?`인식 오류 · 识别错误：${detectError}`:'손바닥을 펼쳐 보여 주세요 · 请把手掌张开放入画面';
+  const openHands=openHandPoints(),hand=openHands[0]?.center;el('tracking').hidden=false;
+  el('tracking').textContent=detectError?`인식 오류 · 识别错误：${detectError}`:hand?'손 인식됨 · 已识别张开的手':hands.length?'손을 펴 주세요 · 检测到手，请张开手掌':'손을 찾지 못했어요 · 未识别到手';
   // 손바닥의 위치를 부드럽게 따라가는 가상 커서입니다.
   // 手掌中心控制网页内的虚拟鼠标，并平滑移动。
   if(hand){
@@ -139,7 +145,8 @@ function frame(now){if(!playing)return;const remaining=Math.max(0,Math.ceil((dea
 // 점수가 같으면 마지막 점수를 먼저 얻은 사람이 앞섭니다.
 // 同分时，较早达到最终分数者排名靠前。
 function finish(){show('results');const ranking=el('ranking');ranking.replaceChildren();scores.slice().sort((a,b)=>b.score-a.score||a.time-b.time).forEach((entry,index)=>{const row=document.createElement('p');const name=document.createElement('span');const value=document.createElement('span');name.textContent=total===1?'나의 점수 · 我的成绩':`${index+1}. 선수 · 玩家 ${entry.player}`;value.textContent=`${entry.score} 점`;row.append(name,value);ranking.append(row);});stopCamera();}
-function stopCamera(){if(model?.detectStop)model.detectStop();detecting=false;if(stream)stream.getTracks().forEach(track=>track.stop());stream=null;model=null;video.srcObject=null;hands=[];}
+function stopCamera(){detectionRun++;clearTimeout(detectionTimer);if(model?.detectStop)model.detectStop();detecting=false;if(stream)stream.getTracks().forEach(track=>track.stop());stream=null;model=null;video.srcObject=null;hands=[];}
+el('clean-camera-toggle').onclick=async()=>{const button=el('clean-camera-toggle');if(!cameraPaused){cameraPaused=true;pausedAt=performance.now();stopCamera();el('tracking').hidden=false;el('tracking').textContent='카메라 꺼짐 · 摄像头已关闭，游戏暂停';button.textContent='카메라 켜기 · 开启摄像头';return;}button.disabled=true;try{await startCamera();const pauseDuration=performance.now()-pausedAt;deadline+=pauseDuration;circles.forEach(circle=>circle.expires+=pauseDuration);popups.forEach(popup=>popup.t+=pauseDuration);cameraPaused=false;detectHands();button.textContent='카메라 끄기 · 关闭摄像头';}catch(error){stopCamera();el('tracking').textContent='시작 실패 · 摄像头或手势模型启动失败：'+(error.message||'');}finally{button.disabled=false;}};
 document.querySelectorAll('.leave').forEach(button=>button.onclick=()=>{playing=false;stopCamera();location.href='index.html';});
 el('restart').onclick=()=>{show('setup');el('start').disabled=false;el('start').textContent='카메라 켜고 시작 · 开启摄像头';};
 window.addEventListener('pagehide',()=>{playing=false;stopCamera();});

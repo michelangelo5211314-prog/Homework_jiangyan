@@ -25,10 +25,14 @@
 <body>
   <main id="viewport" aria-label="可旋转的音乐桌 3D 场景">
     <p id="status" role="status">正在加载 3D 模型…</p>
-    <button id="focus" type="button" hidden>看骰子和轮盘</button>
-    <button id="reset" type="button" aria-label="重置视角" title="重置视角" hidden>
+    <div class="desk-controls">
+    <button id="trash-button" type="button">휴지통</button>
+    <button id="lantern-focus" type="button" disabled>생태등</button>
+    <button id="focus" type="button" hidden>주사위와 룰렛 보기</button>
+    <button id="reset" type="button" aria-label="시점 초기화" title="시점 초기화" hidden>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.1 6.4M4 5v6h6"/></svg>
     </button>
+    </div>
   </main>
   <script>var ROOM_THREE=(()=>{var Do=Object.defineProperty;var ad=Object.getOwnPropertyDescriptor;var od=Object.getOwnPropertyNames;var ld=Object.prototype.hasOwnProperty;var cd=(i,e)=>{for(var t in e)Do(i,t,{get:e[t],enumerable:!0})},hd=(i,e,t,n)=>{if(e&&typeof e=="object"||typeof e=="function")for(let s of od(e))!ld.call(i,s)&&s!==t&&Do(i,s,{get:()=>e[s],enumerable:!(n=ad(e,s))||n.enumerable});return i};var ud=i=>hd(Do({},"__esModule",{value:!0}),i);var T0={};cd(T0,{ACESFilmicToneMapping:()=>ur,Color:()=>Ee,DirectionalLight:()=>Ni,GLTFLoader:()=>Eo,HemisphereLight:()=>ir,OrbitControls:()=>Io,PerspectiveCamera:()=>St,SRGBColorSpace:()=>_t,Scene:()=>Gs,Vector3:()=>L,WebGLRenderer:()=>bo});/**
  * @license
@@ -4154,8 +4158,8 @@ void main() {
     try {
       const scene = new T.Scene();
       scene.background = new T.Color('#221c18');
-      const homeTarget = new T.Vector3(.021,.86,-.014);
-      const homeView = new T.Vector3(-1.12,2.88,2.93).sub(homeTarget);
+      const homeTarget = new T.Vector3(.161,.86,-.014);
+      const homeView = new T.Vector3(-1.12,2.88,2.93).sub(new T.Vector3(.021,.86,-.014));
       const camera = new T.PerspectiveCamera(39,1,.013,25);
       // 안티앨리어싱을 지원하지 않는 기기에서는 기본 렌더러로 다시 시도합니다.
       // 如果设备无法创建抗锯齿画布，则尝试较轻量的 WebGL 设置。
@@ -4176,6 +4180,12 @@ void main() {
       renderer.domElement.tabIndex=0;
       renderer.domElement.setAttribute('aria-label','3D 场景画布。拖动旋转，滚轮缩放，方向键微调视角。');
       host.prepend(renderer.domElement);
+      // 마우스 조작 중에는 손 제스처가 카메라를 동시에 움직이지 않습니다.
+      window.__deskMouseActive=false;window.__deskMouseUntil=0;
+      renderer.domElement.addEventListener('pointerdown',()=>{window.__deskMouseActive=true;});
+      window.addEventListener('pointerup',()=>{if(window.__deskMouseActive)window.__deskMouseUntil=performance.now()+700;window.__deskMouseActive=false;});
+      window.addEventListener('pointercancel',()=>{window.__deskMouseActive=false;});
+      renderer.domElement.addEventListener('wheel',()=>{window.__deskMouseUntil=performance.now()+700;},{passive:true});
       const controls = new T.OrbitControls(camera,renderer.domElement);
       controls.target.copy(homeTarget);
       controls.enableDamping=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -4232,30 +4242,61 @@ void main() {
       const encoded=document.getElementById('model-data').textContent.trim();
       const bytes=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(encoded):Uint8Array.from(atob(encoded),value=>value.charCodeAt(0));
       const model=await new T.GLTFLoader().parseAsync(bytes.buffer,'');
-      // 바닥에는 작은 조각 대신 덩어리진 종이 뭉치를 배치합니다.
-      // 地面使用完整纸团，复用模型里的纸团造型，不改变桌面上的笔记。
-      const paperBalls=[];
-      model.scene.traverse(node=>{if(node.name.replace(/_/g,' ')==='Crumpled paper')paperBalls.push(node)});
-      const floorBall=paperBalls.find(node=>node.position.y<.05);
-      if(floorBall){
-        [[.79,.012,.50], [.47,.012,.78]].forEach(([x,y,z],i)=>{
-          const copy=floorBall.clone();
-          copy.name='Floor_paper_ball_'+(i+1);
-          copy.position.set(x,y,z);
-          copy.rotation.y=(i+1)*1.2;
-          copy.scale.multiplyScalar(i===0?.85:1.05);
-          floorBall.parent.add(copy);
-        });
+      // 벽의 오른쪽 테두리를 복제해 왼쪽에도 놓고, 바닥을 제외한 벽을 함께 옮깁니다.
+      const roomCorner=model.scene.getObjectByName('Room_corner')||model.scene.getObjectByName('Room corner');
+      const rightFrame=model.scene.getObjectByName('Right_wood_jamb')||model.scene.getObjectByName('Right wood jamb');
+      if(roomCorner&&rightFrame){
+        const leftFrame=rightFrame.clone();
+        leftFrame.name='Left_wood_jamb';
+        // 왼쪽 테두리 바깥쪽을 흰 벽의 왼쪽 끝에 맞춥니다.
+        // 左框外缘对齐白色墙板左缘，材质和宽度沿用右框。
+        leftFrame.position.x=-1.634;
+        roomCorner.add(leftFrame);
+        roomCorner.children.forEach(part=>{if(part.name!=='Carpet')part.position.x+=.15;});
       }
+      // 오른쪽으로 옮긴 수납장을 바닥이 계속 받치도록 합니다.
+      const carpet=model.scene.getObjectByName('Carpet');
+      if(carpet)carpet.position.x+=.31;
+      // 바닥의 종이 쓰레기만 장면에서 제거합니다. 移除地面纸团，不改桌面纸张。
+      const floorPaper=[], binPaper=[];
+      const trashBin=model.scene.getObjectByName('Paper_waste_bin')||model.scene.getObjectByName('Paper waste bin');
       model.scene.traverse(node=>{
         // 종이 뭉치와 헤드폰 선만 숨기고 본체와 메모는 보존합니다.
         // 只隐藏垃圾纸团和耳机线，保留耳机本体及笔记。
         const cleanName=node.name.replace(/_/g,' ');
-        if(cleanName==='Crumpled paper'||cleanName==='Loose headphone cable'||cleanName.startsWith('Floor paper ball '))node.visible=false;
+        if(/^Crumpled paper(?: \d+)?$/.test(cleanName)){
+          if(trashBin && node.position.y>.15 && node.position.y<.36 && Math.hypot(node.position.x-trashBin.position.x,node.position.z-trashBin.position.z)<.16)binPaper.push(node);
+          else if(node.position.y<.15)floorPaper.push(node);
+        }
+        if(cleanName.startsWith('Floor paper ball '))floorPaper.push(node);
+        if(cleanName==='Loose headphone cable')node.visible=false;
         if(!node.isMesh)return;
         node.receiveShadow=true;
         node.castShadow=!['Carpet','Plaster wall slab','Weathered wall surface'].includes(node.name.replace(/_/g,' '));
       });
+      floorPaper.forEach(node=>node.parent?.remove(node));
+      model.scene.updateMatrixWorld(true);
+      binPaper.forEach(node=>trashBin.attach(node));
+      // 왼쪽 접시를 앞으로 옮겨 노트북 및 오디오 기기와 겹치지 않게 합니다.
+      const plate=model.scene.getObjectByName('Plate_and_fork')||model.scene.getObjectByName('Plate and fork');
+      if(plate)plate.position.z+=.12;
+      // 오른쪽 수납장을 통째로 이동하고 턴테이블 뚜껑을 수직으로 세웁니다.
+      const drawer=model.scene.getObjectByName('Raised_right_drawer_tower')||model.scene.getObjectByName('Raised right drawer tower');
+      if(drawer)drawer.position.x+=.31;
+      // 선반 위 소품도 같은 거리만큼 이동합니다. 柜顶盆栽和杯子随柜子一起移动。
+      for(const names of [['Potted_plant','Potted plant'],['Small_green_cup','Small green cup']]){
+        const item=model.scene.getObjectByName(names[0])||model.scene.getObjectByName(names[1]);
+        if(item)item.position.x+=.31;
+      }
+      // 컵 손잡이를 컵 바깥쪽으로 옮겨 겹침을 줄입니다.
+      for(const names of [['Red_mug_lying_on_its_side','Red mug lying on its side'],['Standing_blue_coffee_mug','Standing blue coffee mug'],['Small_green_cup','Small green cup']]){
+        const cup=model.scene.getObjectByName(names[0])||model.scene.getObjectByName(names[1]);
+        let handle=null;
+        cup?.traverse(node=>{if(!handle&&/^Round cup handle(?: \d+)?$/.test(node.name.replace(/_/g,' ')))handle=node;});
+        if(handle)handle.position.x+=.02;
+      }
+      const recordLid=model.scene.getObjectByName('Open_walnut_record_player_lid')||model.scene.getObjectByName('Open walnut record player lid');
+      if(recordLid)recordLid.rotation.x=0;
       window.__musicDeskModel = model.scene;
       window.__musicDeskView = { camera, renderer, controls, scene };
       scene.add(model.scene);
@@ -4273,7 +4314,7 @@ void main() {
   })();
   </script>
   <link rel="stylesheet" href="interactions.css">
-  <link rel="stylesheet" href="scene-update.css">
+  <link rel="stylesheet" href="scene-update.css?v=20261208-hand3">
   <section id="intro-loading" aria-live="polite">
     <div class="loading-card"><p>우리의 밤 책상</p><h1>책상을<br>준비하고 있어요<span>...</span></h1><small>잠시만 기다려 주세요</small></div>
   </section>
@@ -4288,23 +4329,23 @@ void main() {
   </div>
   <div id="gesture-doors" aria-hidden="true"><div class="door door-left"></div><div class="door door-right"></div><p>문이 열렸어요 · 大门打开了</p></div>
   <section id="game-screen" hidden><div class="game-card"><button id="game-back">← 책상으로 · 返回桌面</button><h2 id="game-title"></h2><div id="game-content"></div></div></section>
-  <button id="trash-button" type="button">垃圾桶</button>
-  <button id="lantern-entry" class="desk-object" type="button" aria-label="打开生态灯"></button>
+  <button id="lantern-entry" class="desk-object" type="button" aria-label="생태등 보기"><span>생태등 보기</span></button>
   <section id="lantern-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="lantern-title"><div><button id="lantern-close" type="button">닫기 · 关闭</button><h2 id="lantern-title">Living Lantern</h2><p>작은 생태등 · 微型生态灯</p><p>가족과 함께 돌보는 작은 빛<br>与家人一起照顾的小小灯光</p></div></section>
   <aside id="gesture-window" aria-label="ML5 手势摄像头">
-    <div class="gesture-title"><span>손 제스처 · 手势</span><i id="gesture-state">대기 중 · 等待</i></div>
+    <button id="gesture-collapse" type="button" aria-expanded="true" aria-label="카메라 창 접기" title="카메라 창 접기">›</button>
+    <div class="gesture-title"><span>손 제스처</span><i id="gesture-state">대기 중</i></div>
     <div class="camera-frame">
       <video id="gesture-video" playsinline muted></video>
       <canvas id="gesture-canvas"></canvas>
-      <p id="gesture-empty">카메라를 켜면<br>검지 끝을 따라가요<br><small>打开摄像头后追踪食指</small></p>
+      <p id="gesture-empty">카메라를 켜고<br>손을 보여 주세요</p>
     </div>
-    <button id="gesture-enable" type="button">카메라 켜기 · 打开摄像头</button>
-    <p id="gesture-action" class="gesture-action">준비됨 · 准备完成</p>
+    <button id="gesture-enable" type="button">카메라 켜기</button>
+    <button id="gesture-stop" type="button" hidden>카메라 끄기</button>
+    <p id="gesture-action" class="gesture-action">카메라를 켜 주세요</p>
     <p class="gesture-help">주먹=잡기 · 손바닥=놓기 · 두 손=문 열기<br>握拳=抓取 · 张开=释放 · 双手=开门</p>
   </aside>
-  <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
   <script src="interactions.js"></script>
-  <script src="gesture-panel.js"></script>
+  <script src="gesture-panel.js?v=20261208-hand3"></script>
   <script src="lantern-entry.js"></script>
   <script type="module" src="lantern-desk.js"></script>
 </body>

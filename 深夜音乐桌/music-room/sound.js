@@ -182,7 +182,7 @@
       };
     }
 
-    async playMusic(input) {
+    async playMusic(input, offset = 0) {
       const token = ++this.generation;
       this.disconnect();
       this.pausedMusic = null;
@@ -199,7 +199,7 @@
       }
       if (token !== this.generation) return null;
       if (!buffer.duration) throw new Error('재생할 수 있는 음원이 없어요.');
-      this.startBuffer(buffer, label);
+      this.startBuffer(buffer, label, ((offset % buffer.duration) + buffer.duration) % buffer.duration);
       return this.active;
     }
 
