@@ -1,0 +1,16 @@
+深夜音乐桌 · ml5 手势版
+
+1. 把项目解压到一个完整的文件夹。双击 Start-Music-Desk.cmd。
+2. 保持启动窗口开着。浏览器打开 localhost 页面后，点右侧的「카메라 켜기」，并允许摄像头。
+3. 把整只手和手腕放进画面。红线和绿点跟随手移动时，说明 ml5 正在追踪。
+4. 左手张开是放大，左手握拳是缩小。右手缓慢左右移动可以旋转桌面。
+
+要单独验证骨架，先在音乐桌停止摄像头，再双击 Start-Hand-Test.cmd。
+若提示打不开摄像头，关掉其它正在用镜头的浏览器页面或应用后重试。
+如果系统的「相机」应用也打不开，请检查 Windows 的摄像头隐私权限和物理挡板。
+启动需要 Node.js。本机已有 Node.js。建议使用现有的 Chrome 或 Edge。
+
+实现使用项目内的 ml5.js HandPose 和本地保存的 TensorFlow.js 轻量模型。
+模型来源
+https://tfhub.dev/mediapipe/tfjs-model/handpose_3d/detector/lite/1
+https://tfhub.dev/mediapipe/tfjs-model/handpose_3d/landmark/lite/1

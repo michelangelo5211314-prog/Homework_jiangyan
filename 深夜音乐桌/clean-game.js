@@ -13,7 +13,7 @@ function detectHands(){
   if(!model||detecting)return;
   detecting=true;const run=++detectionRun;let received=false;
   detectionTimer=setTimeout(()=>{if(detecting&&run===detectionRun&&!received)detectError='손 인식 응답 없음 · 手部识别未返回结果';},20000);
-  const receive=results=>{if(run!==detectionRun)return;received=true;clearTimeout(detectionTimer);detectionTimer=null;hands=Array.isArray(results)?results.filter(hand=>hand?.keypoints?.length>=21&&(!Number.isFinite(hand.confidence)||hand.confidence>=.5)):[];detectError='';};
+  const receive=results=>{if(run!==detectionRun)return;received=true;clearTimeout(detectionTimer);detectionTimer=null;hands=window.deskHandPose.validHands(results);detectError='';};
   if(typeof model.detect==='function'){
     const loop=async()=>{if(!detecting||run!==detectionRun)return;try{const result=await model.detect(video);if(detecting&&run===detectionRun){receive(result);setTimeout(loop,140);}}catch(error){if(run===detectionRun){detecting=false;detectError=error.message||'识别失败';}}};loop();
   }else if(typeof model.detectStart==='function')model.detectStart(video,receive);
@@ -24,8 +24,7 @@ async function startCamera(){
   if(!navigator.mediaDevices?.getUserMedia)throw new Error('请使用 localhost 或 HTTPS');
   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
   video.srcObject=stream;await video.play();if(!window.ml5)throw new Error('ml5 加载失败');
-  // Match the official HandPose example: full model, raw camera coordinates.
-  model=await ml5.handPose({flipped:false,maxHands:2,modelType:'full'});if(model.ready)await model.ready;
+  model=await window.deskHandPose.create();
 }
 
 // 카메라와 ml5는 명시적인 사용자 동작 후 시작합니다. 点击后请求摄像头并加载 ml5。

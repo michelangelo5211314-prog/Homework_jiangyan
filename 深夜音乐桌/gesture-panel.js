@@ -27,23 +27,9 @@
   let handPose=null, cameraStream=null, detectionRun=0, drawing=false, detectionReady=false, detectionTimer=null, lastDetectionAt=0;
   const defaultConnections=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
   let handConnections=defaultConnections;
-  let ml5Loading=null;
-
-  function loadHandLibrary(){
-    if(window.ml5)return Promise.resolve(window.ml5);
-    if(!ml5Loading){
-      ml5Loading=new Promise((resolve,reject)=>{
-        const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/ml5@1.4.0/dist/ml5.min.js';
-        script.onload=()=>window.ml5?resolve(window.ml5):reject(new Error('ml5 라이브러리가 없어요 · ml5 库没有加载成功'));
-        script.onerror=()=>reject(new Error('ml5 라이브러리를 열 수 없어요 · 无法加载本地 ml5 文件'));
-        document.head.append(script);
-      }).catch(error=>{ml5Loading=null;throw error});
-    }
-    return ml5Loading;
-  }
-
   function stopTracking(){
     detectionRun++;detectionReady=false;lastDetectionAt=0;hands=[];panAnchor=null;pinchBaseline=pinchSmooth=null;zoomPose='';zoomFrames=0;
+    pairHistory=[];wristHistory=[];
     clearTimeout(detectionTimer);detectionTimer=null;
     if(handPose?.detectStop)try{handPose.detectStop()}catch(error){console.warn(error);}
     handPose=null;
@@ -54,7 +40,7 @@
   stopButton.addEventListener('click',()=>{stopTracking();empty.hidden=false;empty.textContent='카메라가 꺼졌어요';cameraButton.hidden=false;cameraButton.disabled=false;cameraButton.textContent='카메라 켜기';state.textContent='카메라 꺼짐';action.textContent='손 제스처를 사용하려면 카메라를 켜 주세요';});
   function failTracking(error){
     console.error(error);stopTracking();empty.hidden=false;
-    const reasons={NotAllowedError:'카메라 권한을 허용해 주세요',NotFoundError:'카메라를 찾을 수 없어요',NotReadableError:'카메라가 다른 곳에서 사용 중일 수 있어요'};
+    const reasons={NotAllowedError:'카메라 권한 허용 · 请在浏览器中允许摄像头',NotFoundError:'카메라 없음 · 找不到摄像头',NotReadableError:'카메라 연결 실패 · 请关闭使用摄像头的测试页或其他程序，再重试'};
     const reason=reasons[error.name]||error.message||'다시 시도해 주세요';
     empty.textContent=reason;state.textContent='시작 실패';action.textContent='오류를 확인하고 다시 시도해 주세요';
     cameraButton.disabled=false;cameraButton.hidden=false;cameraButton.textContent='다시 시도';
@@ -68,6 +54,7 @@
       cameraButton.textContent = '연결 중';
       state.textContent='카메라 연결 중';
       action.textContent='카메라 권한을 허용해 주세요';
+      if(location.protocol==='file:')throw new Error('请通过本地服务器打开音乐桌 · localhost로 열어 주세요');
       if(!navigator.mediaDevices?.getUserMedia)throw new Error('localhost 또는 HTTPS로 열어 주세요 · 请使用 localhost 或 HTTPS');
       const acquired = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
@@ -80,23 +67,11 @@
       if(run!==detectionRun)return;
       empty.hidden = true;
       resizeCanvas();
-      video.addEventListener('resize', resizeCanvas);
+
       state.textContent='손 인식 도구 로딩 중';
-      const library=await loadHandLibrary();
-      if(run!==detectionRun)return;
-      // CPU 백엔드는 3D 장면과 GPU 리소스를 덜 경쟁합니다.
-      if(library.tf?.setBackend){
-        const switched=await library.tf.setBackend('cpu');
-        if(!switched)throw new Error('CPU 손 인식을 시작할 수 없어요 · CPU 手势识别启动失败');
-        await library.tf.ready();
-      }
-      if(run!==detectionRun)return;
-      // maxHands: 2가 없으면 두 손을 동시에 찾지 못할 수 있습니다.
-      // 没有 maxHands: 2 时，模型可能只追踪一只手，双开门便不会触发。
       state.textContent = '모델 로딩 중';
       action.textContent='손 인식 모델을 불러오는 중';
-      const loadedModel = await library.handPose({ flipped: false, maxHands: 2, runtime:'tfjs', modelType:'lite' });
-      if (loadedModel.ready) await loadedModel.ready;
+      const loadedModel = await window.deskHandPose.create();
       if(run!==detectionRun)return;
       handPose=loadedModel;
       const connections=typeof handPose.getConnections==='function'?handPose.getConnections():null;
@@ -112,17 +87,14 @@
         if(run!==detectionRun)return;
         try{
           clearTimeout(detectionTimer);detectionTimer=null;detectionReady=true;lastDetectionAt=performance.now();
-          hands=(Array.isArray(results)?results:[]).filter(hand=>{
-            const points=hand?.keypoints, confidence=hand?.confidence;
-            return Array.isArray(points)&&points.length>=21&&points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))&&(!Number.isFinite(confidence)||confidence>=.75);
-          }).sort((a,b)=>(wrist(a)?.x||0)-(wrist(b)?.x||0));
+          hands=window.deskHandPose.validHands(results).sort((a,b)=>(wrist(a)?.x||0)-(wrist(b)?.x||0));
           rememberMovement();
         }catch(error){failTracking(error);}
       };
       if(typeof handPose.detect==='function'){
         const detectNext=async()=>{
           if(run!==detectionRun)return;
-          try{const results=await handPose.detect(video);if(run!==detectionRun)return;receive(results);if(run===detectionRun)setTimeout(detectNext,140);}
+          try{const results=await handPose.detect(video);if(run!==detectionRun)return;receive(results);if(run===detectionRun)setTimeout(detectNext,65);}
           catch(error){if(run===detectionRun)failTracking(error);}
         };
         detectNext();
@@ -132,6 +104,7 @@
     }
   });
 
+  video.addEventListener('resize', resizeCanvas);
   const help = document.querySelector('.gesture-help');
   if (help) help.textContent = '왼손 펴기/쥐기: 확대/축소 · 오른손 이동: 회전';
   // 等待用户点击后再启动摄像头，避免与场景初始化同时占用资源。
@@ -146,21 +119,13 @@
   // 两点间距离；所有阈值依照视频尺寸比例计算，适合电脑与手机。
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const wrist = hand => hand?.wrist || hand?.keypoints?.[0];
-  const tip = (hand, name) => hand?.[name] || hand?.keypoints?.find(point => point.name === name);
-  const handSize = hand => {
-    const a = wrist(hand), b = tip(hand, 'middle_finger_tip');
-    return a && b ? Math.max(distance(a, b), 30) : 30;
-  };
 
   // 주먹: 손끝들이 손목 가까이 모입니다. 손바닥: 손끝들이 멀리 펼쳐집니다.
   // 握拳：指尖靠近手腕；张开：指尖远离手腕。
   function handShape(hand) {
-    const base = wrist(hand); if (!base) return 'none';
-    const names = ['index_finger_tip', 'middle_finger_tip', 'ring_finger_tip', 'pinky_finger_tip'];
-    const average = names.reduce((sum, name) => sum + distance(base, tip(hand, name) || base), 0) / names.length;
-    const size = handSize(hand);
-    if (average < size * .66) return 'fist';
-    if (average > size * .86) return 'palm';
+    const fingers = extendedFingers(hand);
+    if (fingers <= 1) return 'fist';
+    if (fingers >= 3) return 'palm';
     return 'none';
   }
 
@@ -202,7 +167,7 @@
     // 두 손가락 사이의 변화를 손바닥 크기로 보정합니다.
     // 按掌心大小归一化拇指与食指距离，减少手离摄像头远近造成的影响。
     const hand=getHand('right');
-    const base=hand&&wrist(hand), middle=hand&&(tip(hand,'middle_finger_mcp')||hand.keypoints?.[9]);
+    const base=hand&&wrist(hand);
     // 오른손을 좌우로 움직여 책상 주위를 회전합니다. 右手左右移动旋转视角。
     if(hand&&base&&!document.body.classList.contains('choosing-cards')&&document.getElementById('game-screen').hidden){
       const point={x:1-base.x/Math.max(video.videoWidth,1)};
@@ -213,7 +178,7 @@
     }else panAnchor=null;
     const left=getHand('left');
     const count=left?.keypoints?.length>=21?extendedFingers(left):-1;
-    const pose=count>=4?'open':count>=0&&count<=1?'closed':'';
+    const pose=count>=3?'open':count>=0&&count<=1?'closed':'';
     if(pose&&pose===zoomPose)zoomFrames++;else{zoomPose=pose;zoomFrames=pose?1:0;}
     if(pose&&zoomFrames>=4&&performance.now()-lastZoom>250&&!document.body.classList.contains('choosing-cards')&&document.getElementById('game-screen').hidden){
       window.dispatchEvent(new CustomEvent('deskzoom',{detail:pose==='open'?1:-1}));
@@ -223,7 +188,7 @@
       pairHistory.push(distance(wrist(hands[0]), wrist(hands[1])));
       if (pairHistory.length > 9) pairHistory.shift();
     } else pairHistory = [];
-    if (hands[0]) {
+    if (hands.length===1) {
       wristHistory.push(wrist(hands[0]).x);
       if (wristHistory.length > 7) wristHistory.shift();
     } else wristHistory = [];
@@ -276,7 +241,7 @@
   function drawLoop() {
     requestAnimationFrame(drawLoop);
     if(detectionReady&&lastDetectionAt&&performance.now()-lastDetectionAt>2500){
-      hands=[];panAnchor=null;zoomFrames=0;state.textContent='인식 응답 대기 중';action.textContent='손 인식이 느려지고 있어요';
+      hands=[];pairHistory=[];wristHistory=[];panAnchor=null;zoomFrames=0;state.textContent='인식 응답 대기 중';action.textContent='손 인식이 느려지고 있어요';
     }
     const w = canvas.width, h = canvas.height;
     context.clearRect(0, 0, w, h);
@@ -288,14 +253,15 @@
     }
     // 감지한 모든 손의 뼈대를 표시합니다. 为识别到的每只手绘制骨架连线。
     hands.forEach(hand => drawLandmarks(hand, w / Math.max(video.videoWidth, 1), h / Math.max(video.videoHeight, 1)));
-    if (kind && !document.body.classList.contains('choosing-cards') && !getHand('right') && !getHand('left')) trigger(kind);
+    const canAct=document.getElementById('game-screen').hidden&&!document.body.classList.contains('choosing-cards');
+    if (canAct && (pairAction || kind==='wave')) trigger(kind);
     if(detectionReady&&(!lastDetectionAt||performance.now()-lastDetectionAt<=2500)){
       if(!hands.length){state.textContent='손이 감지되지 않음';action.textContent='왼손 펴기·쥐기: 확대·축소 / 오른손 좌우 이동: 회전';}
       else{
         const labels=hands.map(hand=>handedness(hand)==='left'?'왼손':handedness(hand)==='right'?'오른손':'손 구분 안 됨');
         const pointCount=hands.reduce((sum,hand)=>sum+(hand.keypoints?.length||0),0);
         state.textContent=`감지됨: ${labels.join(', ')} · ${pointCount}점`;
-        if(!document.body.classList.contains('choosing-cards')){
+        if(!pairAction && kind!=='wave' && !document.body.classList.contains('choosing-cards')){
           const l=getHand('left');
           const left=l&&zoomPose==='open'?'확대 중':l&&zoomPose==='closed'?'축소 중':'펴기·쥐기: 확대·축소';
           action.textContent=`왼손: ${left} / 오른손: 좌우 이동으로 회전`;
