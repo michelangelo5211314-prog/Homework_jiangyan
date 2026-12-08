@@ -12,6 +12,8 @@
   const action = document.getElementById('gesture-action');
   const empty = document.getElementById('gesture-empty');
   const context = canvas.getContext('2d');
+  const inputFrame = document.createElement('canvas');
+  const inputContext = inputFrame.getContext('2d', { willReadFrequently: true });
   const panel = document.getElementById('gesture-window');
   const collapse = document.getElementById('gesture-collapse');
   collapse.addEventListener('click', () => {
@@ -94,7 +96,15 @@
       if(typeof handPose.detect==='function'){
         const detectNext=async()=>{
           if(run!==detectionRun)return;
-          try{const results=await handPose.detect(video);if(run!==detectionRun)return;receive(results);if(run===detectionRun)setTimeout(detectNext,65);}
+          try {
+            if (video.readyState >= 2) {
+              inputContext.drawImage(video, 0, 0);
+              const results = await handPose.detect(inputFrame);
+              if (run !== detectionRun) return;
+              receive(results);
+            }
+            if (run === detectionRun) setTimeout(detectNext, 65);
+          }
           catch(error){if(run===detectionRun)failTracking(error);}
         };
         detectNext();
@@ -113,6 +123,8 @@
     // Match the camera frame, not the small preview box; both layers use object-fit: contain.
     canvas.width = Math.max(1, video.videoWidth || 640);
     canvas.height = Math.max(1, video.videoHeight || 480);
+    inputFrame.width = canvas.width;
+    inputFrame.height = canvas.height;
   }
 
   // 좌표 두 개의 거리. 화면 크기가 달라도 비율로 판정합니다.

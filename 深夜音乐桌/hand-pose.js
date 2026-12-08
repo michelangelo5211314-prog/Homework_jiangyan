@@ -28,7 +28,7 @@
       throw new Error('请通过项目的 localhost 地址打开，浏览器需要从本地服务器读取模型');
     }
     const ml5 = await loadLibrary();
-    const model = ml5.handPose({
+    const model = await ml5.handPose({
       runtime: 'tfjs',
       modelType: 'lite',
       maxHands: 2,
