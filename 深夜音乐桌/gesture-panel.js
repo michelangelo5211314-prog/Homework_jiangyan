@@ -25,12 +25,13 @@
   });
 
   let hands = [], pairHistory = [], wristHistory = [], lastAction = '', lastActionAt = 0;
-  let pinchBaseline = null, pinchSmooth = null, panAnchor = null, zoomPose='', zoomFrames=0, lastZoom=0;
+  let rightAnchor = null, zoomPose = '', zoomFrames = 0;
   let handPose=null, cameraStream=null, detectionRun=0, drawing=false, detectionReady=false, detectionTimer=null, lastDetectionAt=0;
   const defaultConnections=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
   let handConnections=defaultConnections;
   function stopTracking(){
-    detectionRun++;detectionReady=false;lastDetectionAt=0;hands=[];panAnchor=null;pinchBaseline=pinchSmooth=null;zoomPose='';zoomFrames=0;
+    detectionRun++;detectionReady=false;lastDetectionAt=0;hands=[];rightAnchor=null;zoomPose='';zoomFrames=0;
+    window.dispatchEvent(new Event('deskgesturestop'));
     pairHistory=[];wristHistory=[];
     clearTimeout(detectionTimer);detectionTimer=null;
     if(handPose?.detectStop)try{handPose.detectStop()}catch(error){console.warn(error);}
@@ -116,7 +117,7 @@
 
   video.addEventListener('resize', resizeCanvas);
   const help = document.querySelector('.gesture-help');
-  if (help) help.textContent = '왼손 펴기/쥐기: 확대/축소 · 오른손 이동: 회전';
+  if (help) help.textContent = '왼손 펴기: 멀리 · 주먹: 가까이 / 오른손: 회전 · 左手张开拉远、握拳拉近 / 右手旋转';
   // 等待用户点击后再启动摄像头，避免与场景初始化同时占用资源。
 
   function resizeCanvas() {
@@ -176,26 +177,35 @@
       }
       window.cardHandState({rightPinch,leftEight});
     }
-    // 두 손가락 사이의 변화를 손바닥 크기로 보정합니다.
-    // 按掌心大小归一化拇指与食指距离，减少手离摄像头远近造成的影响。
-    const hand=getHand('right');
-    const base=hand&&wrist(hand);
-    // 오른손을 좌우로 움직여 책상 주위를 회전합니다. 右手左右移动旋转视角。
-    if(hand&&base&&!document.body.classList.contains('choosing-cards')&&document.getElementById('game-screen').hidden){
-      const point={x:1-base.x/Math.max(video.videoWidth,1)};
-      if(panAnchor){
-        const dx=point.x-panAnchor.x;
-        if(Math.abs(dx)>.005){if(Math.abs(dx)<.12)window.dispatchEvent(new CustomEvent('deskorbit',{detail:{x:dx}}));panAnchor=point;}
-      }else panAnchor=point;
-    }else panAnchor=null;
-    const left=getHand('left');
-    const count=left?.keypoints?.length>=21?extendedFingers(left):-1;
-    const pose=count>=3?'open':count>=0&&count<=1?'closed':'';
-    if(pose&&pose===zoomPose)zoomFrames++;else{zoomPose=pose;zoomFrames=pose?1:0;}
-    if(pose&&zoomFrames>=4&&performance.now()-lastZoom>250&&!document.body.classList.contains('choosing-cards')&&document.getElementById('game-screen').hidden){
-      window.dispatchEvent(new CustomEvent('deskzoom',{detail:pose==='open'?1:-1}));
-      action.textContent=pose==='open'?'왼손 펴기: 확대':'왼손 쥐기: 축소';lastZoom=performance.now();
+    const canMoveCamera = !document.body.classList.contains('choosing-cards') &&
+      document.getElementById('game-screen').hidden;
+    const right = getHand('right');
+    if (canMoveCamera && right) {
+      // Match the mirrored camera preview so the desk follows the visible hand.
+      const x = 1 - wrist(right).x / Math.max(video.videoWidth, 1);
+      if (rightAnchor === null) rightAnchor = x;
+      const dx = x - rightAnchor;
+      if (Math.abs(dx) > .24) {
+        rightAnchor = x; // Reacquire after a tracking jump.
+      } else if (Math.abs(dx) > .003) {
+        const movement = dx - Math.sign(dx) * .003;
+        rightAnchor += movement;
+        window.dispatchEvent(new CustomEvent('deskorbit', {detail:{x:movement}}));
+      }
+    } else {
+      rightAnchor = null;
     }
+
+    const left = getHand('left');
+    const fingers = left ? extendedFingers(left) : -1;
+    const pose = fingers >= 3 ? 'open' : fingers >= 0 && fingers <= 1 ? 'closed' : '';
+    if (pose !== zoomPose) zoomFrames = 0;
+    zoomPose = pose;
+    if (pose) zoomFrames++;
+    // Refresh the held direction on every detection. The renderer integrates it continuously.
+    const direction = canMoveCamera && zoomFrames >= 2 ? (pose === 'open' ? 1 : -1) : 0;
+    window.dispatchEvent(new CustomEvent('deskzoom', {detail:direction}));
+
     if (hands.length >= 2) {
       pairHistory.push(distance(wrist(hands[0]), wrist(hands[1])));
       if (pairHistory.length > 9) pairHistory.shift();
@@ -253,7 +263,7 @@
   function drawLoop() {
     requestAnimationFrame(drawLoop);
     if(detectionReady&&lastDetectionAt&&performance.now()-lastDetectionAt>2500){
-      hands=[];pairHistory=[];wristHistory=[];panAnchor=null;zoomFrames=0;state.textContent='인식 응답 대기 중';action.textContent='손 인식이 느려지고 있어요';
+      hands=[];pairHistory=[];wristHistory=[];rightAnchor=null;zoomPose='';zoomFrames=0;state.textContent='인식 응답 대기 중';action.textContent='손 인식이 느려지고 있어요';
     }
     const w = canvas.width, h = canvas.height;
     context.clearRect(0, 0, w, h);
@@ -268,14 +278,14 @@
     const canAct=document.getElementById('game-screen').hidden&&!document.body.classList.contains('choosing-cards');
     if (canAct && (pairAction || kind==='wave')) trigger(kind);
     if(detectionReady&&(!lastDetectionAt||performance.now()-lastDetectionAt<=2500)){
-      if(!hands.length){state.textContent='손이 감지되지 않음';action.textContent='왼손 펴기·쥐기: 확대·축소 / 오른손 좌우 이동: 회전';}
+      if(!hands.length){state.textContent='손이 감지되지 않음';action.textContent='왼손 펴기: 멀리 · 주먹: 가까이 / 오른손 좌우 이동: 회전';}
       else{
         const labels=hands.map(hand=>handedness(hand)==='left'?'왼손':handedness(hand)==='right'?'오른손':'손 구분 안 됨');
         const pointCount=hands.reduce((sum,hand)=>sum+(hand.keypoints?.length||0),0);
         state.textContent=`감지됨: ${labels.join(', ')} · ${pointCount}점`;
         if(!pairAction && kind!=='wave' && !document.body.classList.contains('choosing-cards')){
           const l=getHand('left');
-          const left=l&&zoomPose==='open'?'확대 중':l&&zoomPose==='closed'?'축소 중':'펴기·쥐기: 확대·축소';
+          const left=l&&zoomFrames>=2&&zoomPose==='open'?'멀어지는 중':l&&zoomFrames>=2&&zoomPose==='closed'?'가까워지는 중':'펴기: 멀리 · 주먹: 가까이';
           action.textContent=`왼손: ${left} / 오른손: 좌우 이동으로 회전`;
         }
       }

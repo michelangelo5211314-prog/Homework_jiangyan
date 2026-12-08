@@ -4301,7 +4301,7 @@ void main() {
       window.__musicDeskView = { camera, renderer, controls, scene };
       scene.add(model.scene);
       renderer.shadowMap.needsUpdate=true;
-      renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
+      renderer.setAnimationLoop(time=>{window.updateDeskGestureCamera?.(time);controls.update();renderer.render(scene,camera);});
       status.hidden=true;
       reset.hidden=false;
       focus.hidden=false;
@@ -4331,6 +4331,23 @@ void main() {
   <section id="game-screen" hidden><div class="game-card"><button id="game-back">← 책상으로 · 返回桌面</button><h2 id="game-title"></h2><div id="game-content"></div></div></section>
   <button id="lantern-entry" class="desk-object" type="button" aria-label="생태등 보기"><span>생태등 보기</span></button>
   <section id="lantern-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="lantern-title"><div><button id="lantern-close" type="button">닫기 · 关闭</button><h2 id="lantern-title">Living Lantern</h2><p>작은 생태등 · 微型生态灯</p><p>가족과 함께 돌보는 작은 빛<br>与家人一起照顾的小小灯光</p></div></section>
+  <nav id="desk-view-buttons" aria-label="시점 조절" style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:6px">
+    <button type="button" data-view="left" aria-label="왼쪽 회전">↶</button>
+    <button type="button" data-view="right" aria-label="오른쪽 회전">↷</button>
+    <button type="button" data-view="in" aria-label="확대">＋</button>
+    <button type="button" data-view="out" aria-label="축소">－</button>
+  </nav>
+  <script>
+    document.querySelector('#desk-view-buttons').addEventListener('click', event => {
+      const direction = event.target.dataset.view;
+      if (!direction) return;
+      if (direction === 'left' || direction === 'right') {
+        window.dispatchEvent(new CustomEvent('deskorbit', {detail: {x: direction === 'left' ? -.14 : .14}}));
+      } else {
+        window.dispatchEvent(new CustomEvent('deskzoom', {detail: direction === 'in' ? 1 : -1}));
+      }
+    });
+  </script>
   <aside id="gesture-window" aria-label="ML5 手势摄像头">
     <button id="gesture-collapse" type="button" aria-expanded="true" aria-label="카메라 창 접기" title="카메라 창 접기">›</button>
     <div class="gesture-title"><span>손 제스처</span><i id="gesture-state">대기 중</i></div>
@@ -4342,10 +4359,10 @@ void main() {
     <button id="gesture-enable" type="button">카메라 켜기</button>
     <button id="gesture-stop" type="button" hidden>카메라 끄기</button>
     <p id="gesture-action" class="gesture-action">카메라를 켜 주세요</p>
-    <p class="gesture-help">주먹=잡기 · 손바닥=놓기 · 두 손=문 열기<br>握拳=抓取 · 张开=释放 · 双手=开门</p>
+    <p class="gesture-help">왼손 펴기: 멀리 · 주먹: 가까이 / 오른손: 회전<br>握拳=抓取 · 张开=释放 · 双手=开门</p>
   </aside>
-  <script src="interactions.js"></script>
-  <script src="hand-pose.js?v=local1" defer></script><script src="gesture-panel.js?v=local1" defer></script>
+  <script src="interactions.js?v=hand-motion2"></script>
+  <script src="hand-pose.js?v=local1" defer></script><script src="gesture-panel.js?v=hand-motion2" defer></script>
   <script src="lantern-entry.js"></script>
   <script type="module" src="lantern-desk.js"></script>
 </body>
