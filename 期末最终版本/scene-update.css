@@ -1,0 +1,109 @@
+/* 픽셀 장면과 선명한 카메라 · 像素场景与清晰摄像头 */
+#viewport canvas { image-rendering: auto; filter: saturate(1.04) contrast(.98) brightness(1.05); }
+/* 부드러운 밤빛 · 柔和的夜晚光晕，不遮挡摄像头与按钮 */
+body::after { background: radial-gradient(ellipse 65% 65% at 50% 53%, transparent 0%, transparent 28%, rgba(0,0,0,.42) 62%, rgba(0,0,0,.92) 90%, #000 100%); mix-blend-mode: normal; box-shadow: inset 0 0 90px 20px rgba(0,0,0,.55); }
+/* 조명보다 버튼을 위에 표시합니다. 把按钮放在暗角遮罩上方。 */
+#focus, #reset { z-index: 9; }
+#focus, #reset, #trash-button { border-color:#dfbc87; background:#5b4332; color:#fff4df; }
+#focus:hover, #reset:hover, #trash-button:hover { background:#815b3f; }
+#gesture-window { left: 12px; right: auto; bottom: 12px; width: min(260px, 38vw); padding: 7px; }
+#gesture-window .gesture-title, #gesture-window .gesture-help, #gesture-window .gesture-action { display: none; }
+#gesture-window .gesture-title { display:flex; flex-wrap:wrap; gap:3px; }
+#gesture-window .gesture-action { display:block; margin:5px 2px 0; font-size:12px; color:#f4dec2; }
+#gesture-stop{width:100%;margin-top:8px;border:1px solid #ffd78a99;border-radius:11px;padding:8px;background:#80512f;color:#fff8e9;font:inherit;cursor:pointer}#gesture-stop[hidden]{display:none!important}
+#gesture-window .camera-frame { aspect-ratio: 4 / 3; }
+#gesture-window .camera-frame video, #gesture-window .camera-frame canvas { object-fit: contain; }
+#gesture-window .camera-frame video { z-index: 0; }
+#gesture-window .camera-frame canvas { z-index: 1; pointer-events: none; }
+#gesture-window .camera-frame p { z-index: 2; }
+#gesture-window .camera-frame p[hidden], #gesture-window button[hidden], #game-screen[hidden] { display: none !important; }
+#gesture-window .camera-frame video { filter: none; }
+#gesture-window:has(#gesture-enable[hidden]) { box-shadow: 0 4px 16px #0008; }
+#game-screen { position: fixed; z-index: 18; inset: 0; display: grid; place-items: center; padding: 20px; background: #110d0ae8; color: #fff0d5; font-family: 'Gaegu', 'Microsoft YaHei', sans-serif; }
+.game-card { width: min(440px, 100%); box-sizing: border-box; padding: 24px; border: 2px solid #d1a063; background: #2d1d15; box-shadow: 8px 8px 0 #100904; text-align: center; }
+.game-card h2 { font-size: 28px; color: #ffd68b; }
+.game-card p { font-size: 17px; line-height: 1.5; }
+.game-card button { border: 1px solid #e8bd83; padding: 10px 16px; background: #6c4025; color: #fff5df; font: inherit; font-size: 17px; cursor: pointer; }
+.game-card textarea { display: block; box-sizing: border-box; width: 100%; min-height: 100px; margin: 12px 0; padding: 10px; font: inherit; font-size: 16px; }
+.dice-pair { display: flex; justify-content: center; gap: 24px; }
+.dice-pair button { min-width: 100px; font-size: 52px; }
+.dice-pair small { display: block; font-size: 15px; }
+.dice-pair .die-face { display:block; font-family:serif; font-size:70px; line-height:1.15; }
+.dice-pair button.rolling .die-face { animation:dice-shake .15s infinite alternate; }
+@keyframes dice-shake { from { transform:translate(-4px,-5px) rotate(-20deg); } to { transform:translate(4px,5px) rotate(20deg); } }
+.shake-status { font-size:13px!important; color:#ddc3b3; }
+#wheel-result { min-height: 70px; font-size: 28px; }
+/* 가족 미션 카드 · 家庭任务卡牌 */
+#game-screen.card-game { background: radial-gradient(ellipse at 50% 25%,#72547a,#211823 70%); }
+.card-game .game-card { width: min(960px,100%); height: min(700px,92dvh); position:relative; padding:20px; border:1px solid #eac99888; border-radius:20px; background:#241923b8; box-shadow:0 20px 90px #09030bb0; overflow:hidden; }
+.card-game .game-card h2 { margin:4px 0; font-size:clamp(22px,4vw,32px); }
+.card-game #game-back { position:absolute; left:16px; top:16px; font-size:14px; border-radius:12px; }
+.card-stage { position:absolute; inset:75px 0 0; }
+.card-hint { position:absolute; bottom:9px; left:12px; right:12px; color:#f0dce6; font-size:14px!important; line-height:1.3; margin:0; }
+.card-result { position:absolute; top:16%; left:50%; transform:translateX(-50%); width:clamp(145px,23vw,200px); min-height:205px; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:16px; border:2px solid #d5b789; border-radius:14px; background:linear-gradient(145deg,#5c3b56,#281e36); color:#f5dfb9; box-shadow:0 10px 40px #0006; }
+.card-result span { color:#f4d49a; font-size:16px; }.card-result p { font-size:18px; line-height:1.5; }.card-result small { font-size:14px; color:#f4dec2; }
+.card-result.revealed { animation:cardReveal .8s ease both; background:linear-gradient(145deg,#e7caac,#bc95a2); color:#382337; box-shadow:0 0 45px #f7d6b766; }.card-result.revealed span,.card-result.revealed small { color:#61424d; }
+.card-result.revealed { cursor:pointer; }
+.card-result .completion-hint { margin-top:8px; font-size:12px; }
+.card-result .completion-check { display:none; margin-top:8px; color:#367b51; font-size:38px; line-height:1; }
+.card-result.completed .completion-check { display:block; color:#367b51; }
+.card-result.completed { box-shadow:0 0 0 3px #88cda1,0 0 40px #b7efc488; }
+.card-result:focus-visible { outline:3px solid #fff0c9; outline-offset:4px; }
+@keyframes cardReveal { 0% {transform:translate(-50%,90px) rotateY(90deg);opacity:0} 100% {transform:translate(-50%,0) rotateY(0);opacity:1} }
+.card-deck { position:absolute; bottom:7%; left:0; right:0; display:flex; justify-content:center; align-items:end; padding:24px 12px; }
+.card-game .task-card { flex:0 1 100px; height:150px; min-width:0; margin:0 -3px; display:flex; flex-direction:column; align-items:center; justify-content:space-around; padding:8px; border:2px solid #e7c793; border-radius:10px; background:repeating-linear-gradient(45deg,#51334e 0 7px,#60415c 7px 14px); color:#f6d9aa; box-shadow:0 8px 18px #0008; transition:transform .25s,box-shadow .25s; }
+.task-card span { font-size:27px; }.task-card small { font-size:9px; letter-spacing:.08em; }.card-game .task-card:hover,.card-game .task-card:focus-visible,.card-game .task-card.hand-hover { transform:translateY(-28px); box-shadow:0 0 0 2px #ffe7ac,0 0 28px #ffd79fa9; z-index:1; }.task-card.chosen { opacity:.25; }
+/* 포커 카드 뒷면 · 扑克牌牌背 */
+.card-game .task-card { position:relative; border:6px solid #fff9ef; border-radius:10px; background:repeating-linear-gradient(45deg,#713747 0 4px,#a25060 4px 8px); box-shadow:0 7px 16px #0009, inset 0 0 0 2px #e8c1ad; color:#fff3df; }
+.card-game .task-card span:first-child { font-size:14px; align-self:flex-start; }
+.card-game .task-card span:last-child { font-size:14px; align-self:flex-end; transform:rotate(180deg); }
+.card-game .task-card small { display:grid; place-items:center; width:75%; aspect-ratio:1; transform:rotate(45deg); border:2px solid #fff4df; font-size:0; }
+.card-game .task-card small::after { content:'♥'; font-size:27px; transform:rotate(-45deg); }
+.hand-cursor { position:fixed; z-index:25; pointer-events:none; transform:translate(-50%,-50%); font-size:25px; color:#fff1c7; text-shadow:0 0 15px #ffb55c; }
+body.choosing-cards #gesture-window { z-index:19; width:min(170px,27vw); }
+@media(max-width:600px) { .card-game .game-card { height:90dvh; } .card-game #game-back { position:static; display:block; font-size:12px; padding:6px 9px; }.card-stage{inset:100px 0 0}.card-result{top:14%;min-height:155px}.card-game .task-card { height:110px; padding:3px; }.task-card small { font-size:6px; }.card-deck { bottom:10%; padding:16px 8px; }.card-hint { font-size:12px!important; } }
+#trash-button { position: fixed; z-index: 12; right: 210px; bottom: 18px; height: 43px; padding: 0 15px; border: 1px solid #aa8a69; border-radius: 24px; background: #382c24; color: #f6e5cf; font: 15px system-ui,sans-serif; cursor: pointer; }
+#trash-button:hover, #trash-button:focus-visible { outline: 2px solid #ffd68b; outline-offset: 3px; background: #70462a; }
+#trash-button, #trash-button:hover, #trash-button:active, #trash-button:focus-visible { transform: none; translate: none; }
+#trash-button { background:#5b4332; border-color:#dfbc87; color:#fff4df; }
+#trash-button:hover, #trash-button:focus-visible { background:#815b3f; }
+/* 같은 줄의 버튼과 서체와 색상을 통일합니다. 与旁边按钮统一字体和颜色。 */
+#trash-button { font: inherit; }
+/* 다른 하단 버튼과 같은 기준으로 배치합니다. 与其他底部按钮使用相同的定位基准。 */
+#trash-button { position: fixed; right: 240px; bottom: 18px; }
+#lantern-entry{position:fixed;z-index:9;top:28%;right:8%;width:54px;height:65px;border:1px solid #f2d397;border-radius:45% 45% 32% 32%;background:radial-gradient(circle,#fff0b5,#b98b51 60%,#694829);box-shadow:0 0 18px #f4c87288;color:#6c4b2d;cursor:pointer}#lantern-entry span{font-size:26px}#lantern-entry small{display:block;color:#fff5da;text-shadow:0 1px 4px #000}#lantern-entry:hover{box-shadow:0 0 35px #ffe5a4}#lantern-dialog{position:fixed;z-index:30;inset:0;display:grid;place-items:center;background:#110d17d9}#lantern-dialog[hidden]{display:none}#lantern-dialog div{padding:30px;border:1px solid #dfc28c;border-radius:20px;background:#30232d;color:#fce8c8;text-align:center;font-family:'Gaegu','Microsoft YaHei',sans-serif}#lantern-close{border:1px solid #d5ad79;border-radius:12px;padding:6px 12px;background:#624332;color:#fff}
+#lantern-entry{display:none;right:auto;width:58px;height:74px;transform:translate(-50%,-50%);border:1px solid transparent;background:transparent;box-shadow:none;border-radius:45%;}#lantern-entry span,#lantern-entry small{visibility:hidden}#lantern-entry:hover,#lantern-entry:focus-visible{border-color:#f8dd9b;box-shadow:0 0 18px #ffe7a5;outline:none}
+.trash-hotspot { border-radius: 42% 42% 35% 35%; }
+.trash-hotspot:hover, .trash-hotspot:focus-visible { transform: none; border-color: #ffe0a8; box-shadow: 0 0 8px #ffd883, 0 0 20px #ffc87a99, inset 0 0 8px #ffe5a355; }
+@media(max-width: 500px) { #gesture-window { left: 8px; right: auto; bottom: 8px; width: 38vw; } .game-card { padding: 18px; } }
+#gesture-window { transition: transform .25s ease; }
+#gesture-window.is-collapsed { transform: translateX(calc(-100% - 12px)); }
+#gesture-window.is-collapsed > :not(#gesture-collapse) { visibility: hidden; }
+#gesture-collapse { position:absolute; left:100%; top:50%; transform:translateY(-50%); width:30px; height:48px; border:1px solid #dfbc87; border-left:0; border-radius:0 12px 12px 0; background:#5b4332; color:#fff4df; font-size:24px; cursor:pointer; }
+@media(max-width:500px){#gesture-window.is-collapsed{transform:translateX(calc(-100% - 8px));}#trash-button{right:220px;}}
+.desk-controls{position:fixed;right:14px;bottom:14px;z-index:12;display:flex;align-items:center;gap:7px}
+.desk-controls button{font-family:'Gaegu','ZCOOL KuaiLe','Microsoft YaHei',sans-serif}
+.desk-controls #trash-button,.desk-controls #focus,.desk-controls #reset,.desk-controls #lantern-focus{position:static;right:auto;bottom:auto;height:36px;min-height:36px;margin:0;font-size:13px;line-height:1;padding:0 11px;flex:none}
+.desk-controls #lantern-focus{border:1px solid #dfbc87;border-radius:24px;background:#5b4332;color:#fff4df;font-family:inherit;cursor:pointer}
+.desk-controls #lantern-focus:disabled{opacity:.5;cursor:default}
+.desk-controls #reset{width:36px;padding:0}.desk-controls #reset svg{width:17px;height:17px}
+@media(max-width:500px){.desk-controls{right:8px;bottom:8px;gap:5px}.desk-controls #trash-button,.desk-controls #focus,.desk-controls #reset,.desk-controls #lantern-focus{height:32px;min-height:32px;padding:0 7px;font-size:12px}.desk-controls #reset{width:32px;padding:0}}
+/* 손 추적 창을 오른쪽 위에 두고 화면 오른쪽으로 접습니다. */
+#gesture-window{left:auto;right:12px;top:12px;bottom:auto}
+#gesture-window.is-collapsed{transform:translateX(calc(100% + 12px))}
+#gesture-collapse{left:auto;right:100%;border:1px solid #dfbc87;border-right:0;border-radius:12px 0 0 12px}
+@media(max-width:500px){#gesture-window{left:auto;right:8px;top:8px;bottom:auto}#gesture-window.is-collapsed{transform:translateX(calc(100% + 8px))}}
+/* 하단 바로가기와 초기화 버튼을 같은 스타일로 표시합니다. */
+.desk-controls button{border:1px solid #dfbc87;background:#5b4332;color:#fff4df;border-radius:18px;font-family:inherit;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+.desk-controls #trash-button:not(:disabled):hover,.desk-controls #focus:not(:disabled):hover,.desk-controls #reset:not(:disabled):hover,.desk-controls #lantern-focus:not(:disabled):hover,.desk-controls #trash-button:not(:disabled):focus-visible,.desk-controls #focus:not(:disabled):focus-visible,.desk-controls #reset:not(:disabled):focus-visible,.desk-controls #lantern-focus:not(:disabled):focus-visible{background:#815b3f;border-color:#ffe2aa;outline:2px solid #ffd68b;outline-offset:2px}
+.desk-controls button:disabled{opacity:.5;cursor:default}
+#lantern-entry span{visibility:visible;font-size:12px}
+.desk-controls #trash-button,.desk-controls #focus,.desk-controls #reset,.desk-controls #lantern-focus{font-family:'Gaegu','ZCOOL KuaiLe','Microsoft YaHei',sans-serif}
+/* 카드 결과가 아래 카드와 겹치지 않게 합니다. */
+.card-game .card-result{top:6%;width:clamp(160px,25vw,220px);min-height:150px;padding:11px;z-index:3}
+.card-game .card-result>span:first-child{white-space:nowrap;font-size:14px}
+.card-game .card-result p{font-size:15px;line-height:1.35;margin:7px 0}
+.card-game .card-result p small{font-size:12px;line-height:1.35}
+.card-game .card-result .completion-hint{font-size:11px;line-height:1.3}
+.card-game .card-result .completion-check{font-size:30px;margin-top:4px}
+@media(max-width:600px){.card-game .card-result{top:3%;min-height:125px;width:min(195px,52vw);padding:8px}.card-game .card-result p{font-size:13px}.card-game .card-result p small{font-size:11px}}
